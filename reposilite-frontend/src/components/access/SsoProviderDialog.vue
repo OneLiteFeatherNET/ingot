@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch, type PropType } from 'vue'
+import MdAlert from '../md/MdAlert.vue'
 import MdDialog from '../md/MdDialog.vue'
 import MdButton from '../md/MdButton.vue'
 import MdCard from '../md/MdCard.vue'
@@ -497,13 +498,13 @@ const validateDomain = (text: string, existing: string[]) => {
           </div>
         </section>
 
-        <p
+        <MdAlert
           v-if="failure"
-          role="alert"
-          class="md-body-medium text-error"
+          tone="error"
+          data-ingot-state="error"
         >
           {{ failure }}
-        </p>
+        </MdAlert>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
           <MdButton

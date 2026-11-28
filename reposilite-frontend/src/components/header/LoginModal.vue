@@ -24,6 +24,7 @@ import { isWebAuthnSupported } from '../../store/webauthn'
 import { loginRequests } from '../../store/login'
 import { now } from '../../helpers/clock'
 import { rateLimitMessage, rateLimitedUntil } from '../../helpers/rate-limit'
+import MdAlert from '../md/MdAlert.vue'
 import MdButton from '../md/MdButton.vue'
 import MdDialog from '../md/MdDialog.vue'
 import MdTextField from '../md/MdTextField.vue'
@@ -490,13 +491,13 @@ const submitLabel = computed(() => {
               error-text="Passwords do not match"
               required
             />
-            <p
+            <MdAlert
               v-if="failure"
-              role="alert"
-              class="md-body-medium text-error"
+              tone="error"
+              data-ingot-state="error"
             >
               {{ failure }}
-            </p>
+            </MdAlert>
           </form>
 
           <form
@@ -560,13 +561,13 @@ const submitLabel = computed(() => {
               />
             </form>
 
-            <p
+            <MdAlert
               v-if="failure"
-              role="alert"
-              class="mt-4 md-body-medium text-error"
+              tone="error"
+              data-ingot-state="error"
             >
               {{ failure }}
-            </p>
+            </MdAlert>
 
             <div class="mt-6 flex flex-col gap-2">
               <MdButton
@@ -676,13 +677,13 @@ const submitLabel = computed(() => {
               </li>
             </ul>
 
-            <p
+            <MdAlert
               v-if="providersFailed"
-              role="alert"
-              class="mt-4 md-body-medium text-error"
+              tone="error"
+              data-ingot-state="error"
             >
               Sign in options could not be loaded
-            </p>
+            </MdAlert>
           </div>
         </MdTransition>
 

@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useSession } from '../../store/session'
+import MdAlert from '../md/MdAlert.vue'
 import MdButton from '../md/MdButton.vue'
 import MdTextField from '../md/MdTextField.vue'
 import MdDialog from '../md/MdDialog.vue'
@@ -83,14 +84,13 @@ const onOpenChange = (open: boolean) => {
         type="text"
         autocomplete="one-time-code"
       />
-      <p
+      <MdAlert
         v-if="stepUp?.message"
+        tone="error"
         data-ingot-state="error"
-        role="alert"
-        class="md-body-medium text-error"
       >
         {{ stepUp.message }}
-      </p>
+      </MdAlert>
     </form>
 
     <div class="mt-6 flex justify-end gap-2">

@@ -452,6 +452,17 @@ describe('LoginModal', () => {
       expect(button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true').toBe(true)
     })
 
+    it('draws a provider list that failed to load through MdAlert in the error state', async () => {
+      actions.loadProviders.mockRejectedValue(new Error('providers unavailable'))
+
+      await openDialog()
+
+      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      expect(alert?.textContent?.trim(), 'the failed load is explained').toContain('Sign in options could not be loaded')
+      expect(alert?.getAttribute('data-tone'), 'the failed load is drawn with the error tone').toBe('error')
+      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    })
+
     it('shows no password form when there is no local provider', async () => {
       store.providers.value = [{ id: 'oidc', type: 'OIDC', label: 'Continue with Example', loginUrl: '/x' }]
 
@@ -852,6 +863,19 @@ describe('LoginModal', () => {
 
       expect(dialog().querySelector('[role="alert"]')!.textContent.trim()).toBe('Setup code is incorrect')
     })
+
+    it('draws the refused setup through MdAlert in the error state', async () => {
+      actions.completeSetup.mockRejectedValue(answer(500, 'Setup failed'))
+      await openDialog()
+      fillSetup()
+
+      await submit()
+
+      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      expect(alert?.getAttribute('data-tone'), 'the refused setup is drawn with the error tone').toBe('error')
+      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+      expect(alert?.getAttribute('role'), 'the refusal is announced once, on the alert root').toBe('alert')
+    })
   })
 
   describe('second step of the sign in', () => {
@@ -953,6 +977,19 @@ describe('LoginModal', () => {
       await submit()
 
       expect(dialog()?.querySelector('h2'), 'a signed in user does not need the dialog').toBeFalsy()
+    })
+
+    it('draws a refused code through MdAlert in the error state', async () => {
+      actions.completeSecondFactor.mockRejectedValue(answer(401, 'Invalid code'))
+      await reachSecondStep(CODE_AND_RECOVERY)
+      type('login-code', '000000')
+
+      await submit()
+
+      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      expect(alert?.getAttribute('data-tone'), 'the refused code is drawn with the error tone').toBe('error')
+      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+      expect(alert?.getAttribute('role'), 'the error is announced once, on the alert root').toBe('alert')
     })
 
     it('keeps the step open with the server message when the code is wrong', async () => {

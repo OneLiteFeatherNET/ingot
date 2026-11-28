@@ -815,6 +815,15 @@ describe('NodeEditor', () => {
       expect(wrapper.findAll('[data-test="inherited-row"]')).toHaveLength(INHERITED().length)
     })
 
+    it('draws an unreadable team as a warning notice through MdAlert, not as an alert', () => {
+      mountEditor({ inherited: INHERITED(), inheritedWarnings: ['Could not read the nodes of team staff: Boom'] })
+
+      const notice = wrapper.find('[data-test="inherited-warning"]')
+      expect(notice.attributes('data-ingot-component'), 'the warning is an MdAlert').toBe('md-alert')
+      expect(notice.attributes('data-tone'), 'an unreadable team is a warning, not an error').toBe('warning')
+      expect(notice.attributes('role'), 'a notice that stays on the page is not announced as an alert').toBe('status')
+    })
+
     it('shows the section for a warning alone, when no inherited node could be read', () => {
       mountEditor({ inherited: [], inheritedWarnings: ['Could not read the nodes of team staff: Boom'] })
 
