@@ -163,6 +163,7 @@ const deleted = (name: string) => {
       <MdStatePanel
         v-else-if="!loaded"
         state="loading"
+        role="status"
         data-test="list-loading"
       />
       <MdList v-else-if="rows.length > 0">

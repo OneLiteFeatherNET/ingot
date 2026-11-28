@@ -292,6 +292,16 @@ describe('PrincipalsPanel', () => {
       expect(wrapper!.text()).not.toContain('Loading...')
     })
 
+    it('shows skeleton bars and a status line on the first load, without a pulse', async () => {
+      principals.list.mockReturnValue(new Promise(() => undefined))
+      await mountPanel({ kind: 'USER' })
+
+      const loading = wrapper!.find('[data-test="list-loading"]')
+      expect(loading.findAll('[data-shape="bar"]').length, 'the skeleton is drawn').toBeGreaterThan(0)
+      expect(loading.attributes('role'), 'the loading line is a status').toBe('status')
+      expect(wrapper!.find('.animate-pulse').exists(), 'nothing pulses on its own').toBe(false)
+    })
+
     it('draws the empty list as an empty state panel', async () => {
       principals.list.mockResolvedValue({ data: [] })
       await mountPanel({ kind: 'USER' })

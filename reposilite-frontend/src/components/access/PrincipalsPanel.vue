@@ -204,6 +204,7 @@ const deleted = (principal: PrincipalSummary) => {
       <MdStatePanel
         v-else-if="!loaded"
         state="loading"
+        role="status"
         data-test="list-loading"
       />
       <!--
