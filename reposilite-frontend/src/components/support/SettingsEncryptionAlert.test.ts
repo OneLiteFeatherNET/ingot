@@ -34,7 +34,10 @@ describe('SettingsEncryptionAlert', () => {
   it('warns while secret values are stored in clear and no key is active', async () => {
     const view = await mountAlert(clientReturning({ mode: 'optional', secretsEncrypted: false, plaintextSecrets: 2 }))
 
-    expect(view.find('[role="alert"]').exists()).toBe(true)
+    const notice = view.find('[data-ingot-component="settings-encryption-alert"]')
+    expect(notice.exists(), 'the warning keeps its anchor on the shared alert').toBe(true)
+    expect(notice.attributes('data-tone'), 'an unchanging notice uses the warning tone').toBe('warning')
+    expect(view.find('[role="alert"]').exists(), 'a static notice is not announced as an alert').toBe(false)
     expect(view.text()).toContain('2')
     expect(view.text()).toContain('INGOT_SETTINGS_KEY')
   })
