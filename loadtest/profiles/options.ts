@@ -20,6 +20,7 @@
 import type { Options } from 'k6/options';
 import { checkDeployCap, deployCapFor } from '../lib/body-cap.ts';
 import { K6_GENERATOR_HEADROOM, K6_GENERATOR_MEMORY_LIMIT, PROFILES, type Profile } from '../lib/config.ts';
+import { overriddenP95Ms } from '../lib/thresholds.ts';
 import { BREAKPOINT_DEFAULT_CEILING, breakpointScenario } from './breakpoint.ts';
 import { plateauScenarios, plateauSteps } from './plateau.ts';
 import { soakScenario } from './soak.ts';
@@ -39,7 +40,8 @@ const RATE_VARIABLES = ['LOADTEST_RATE', 'LOADTEST_BREAKPOINT', 'LOADTEST_CEILIN
 
 type Scenarios = NonNullable<Options['scenarios']>;
 
-export function profileOptions(env: ScriptVariables, scenario: string, p95Ms: number): Options {
+export function profileOptions(env: ScriptVariables, scenario: string, declaredP95Ms: number): Options {
+  const p95Ms = overriddenP95Ms(env, scenario, declaredP95Ms);
   if (scenario !== DEPLOY_SCENARIO) {
     return singleProfile(env, scenario, p95Ms, EXEC, true);
   }

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The runner entry point: `npm run load -- --topology <t> --profile <p> --scenario <s> [--size <N|T|S|M|L>] [--reference] [--parallelism n] [--deploy-cap n]`.
+// The runner entry point: `npm run load -- --topology <t> --profile <p> --scenario <s> [--size <N|T|S|M|L>] [--reference] [--parallelism n] [--deploy-cap n] [--threshold <s>=<ms>]`.
 // The Ingot image tag is read from INGOT_IMAGE_TAG, the remote write endpoint of the metrics store from INGOT_LOADTEST_RW_URL. A run with --size
 // writes its result record, which also needs INGOT_LOADTEST_CPU_MODEL, and reads its outcome from the query API of the metrics store (see
 // measure.ts, INGOT_LOADTEST_QUERY_URL). The namespace is fixed to the load test namespace; the TestRun and
@@ -54,6 +54,7 @@ import { fileRecordWriter, recordStep } from './record.ts';
 import { parseSizeOption, sizeHelmArguments } from './size.ts';
 import { buildTestRun } from './testrun.ts';
 import { runSteps, type RunnerPorts } from './steps.ts';
+import { thresholdOverrideVariables } from '../lib/thresholds.ts';
 
 const exec = promisify(execFile);
 const loadtestRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,8 +105,10 @@ async function main(argv: readonly string[]): Promise<void> {
   const ingotDigest = process.env.INGOT_IMAGE_DIGEST;
   const rwUrl = remoteWriteUrl(process.env);
   // The override reaches the script through the archive, where profiles/options.ts reads it as LOADTEST_DEPLOY_CAP.
+  // A --threshold flag names the scenario of this run and replaces its p95 limit in the scripts (lib/thresholds.ts).
   const profileInputs: Record<string, string> = {
     ...scriptVariables(process.env),
+    ...thresholdOverrideVariables(argv, options.scenario),
     ...(deployCapOverride === undefined ? {} : { LOADTEST_DEPLOY_CAP: String(deployCapOverride) }),
   };
   // Only a run with a reference size writes a record. Its inputs are checked now, not after a run of hours.

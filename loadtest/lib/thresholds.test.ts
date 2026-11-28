@@ -16,7 +16,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SCENARIOS } from './config.ts';
-import { MAX_ERROR_RATE, THRESHOLDS, thresholdFor } from './thresholds.ts';
+import {
+  MAX_ERROR_RATE,
+  THRESHOLDS,
+  overriddenP95Ms,
+  parseThresholdOverride,
+  thresholdFor,
+  thresholdOverrideVariables,
+} from './thresholds.ts';
 
 const DESIGN_SCENARIOS = [
   'resolve',
@@ -58,3 +65,69 @@ test('the error rate limit of a passing step is one percent', () => {
 test('thresholdFor refuses a deploy without a size', () => {
   assert.throws(() => thresholdFor('deploy'), /deploy/);
 });
+
+test('a threshold override names a scenario and a whole number of milliseconds', () => {
+  assert.deepEqual(parseThresholdOverride('resolve=200'), { scenario: 'resolve', p95Ms: 200 });
+  assert.deepEqual(parseThresholdOverride('search-browse=800'), { scenario: 'search-browse', p95Ms: 800 });
+});
+
+test('a threshold override refuses a value that is not a positive whole number of milliseconds', () => {
+  for (const value of ['resolve=0', 'resolve=-5', 'resolve=1.5', 'resolve=200ms', 'resolve=', 'resolve=abc']) {
+    assert.throws(() => parseThresholdOverride(value), /positive whole number of milliseconds/, value);
+  }
+});
+
+test('a threshold override refuses a scenario that does not exist, and names the known ones', () => {
+  assert.throws(() => parseThresholdOverride('spike=200'), /spike.*expected one of.*resolve/);
+});
+
+test('a threshold override refuses a text without the equals sign', () => {
+  assert.throws(() => parseThresholdOverride('resolve'), /scenario=milliseconds/);
+});
+
+test('a threshold override refuses deploy, whose threshold depends on the artifact size', () => {
+  assert.throws(() => parseThresholdOverride('deploy=200'), /deploy.*size/);
+});
+
+test('the run passes the override of its own scenario to the scripts', () => {
+  assert.deepEqual(thresholdOverrideVariables(['--scenario', 'resolve', '--threshold', 'resolve=200'], 'resolve'), {
+    LOADTEST_THRESHOLD_SCENARIO: 'resolve',
+    LOADTEST_THRESHOLD_P95_MS: '200',
+  });
+});
+
+test('a run without a threshold flag passes no override', () => {
+  assert.deepEqual(thresholdOverrideVariables(['--scenario', 'resolve'], 'resolve'), {});
+});
+
+test('a run refuses an override that names another scenario than its own', () => {
+  assert.throws(
+    () => thresholdOverrideVariables(['--threshold', 'resolve=200'], 'mix'),
+    /resolve.*mix/,
+  );
+});
+
+test('a run refuses a second threshold flag instead of silently keeping one', () => {
+  assert.throws(
+    () => thresholdOverrideVariables(['--threshold', 'resolve=200', '--threshold', 'resolve=300'], 'resolve'),
+    /once/,
+  );
+});
+
+test('a script uses the overridden p95 limit for the named scenario only', () => {
+  const env = { LOADTEST_THRESHOLD_SCENARIO: 'resolve', LOADTEST_THRESHOLD_P95_MS: '200' };
+
+  assert.equal(overriddenP95Ms(env, 'resolve', 150), 200);
+  assert.equal(overriddenP95Ms(env, 'mix', 500), 500);
+});
+
+test('a script keeps the declared p95 limit when no override is set', () => {
+  assert.equal(overriddenP95Ms({}, 'resolve', 150), 150);
+});
+
+test('a script refuses an override in its environment that is not a positive whole number', () => {
+  const env = { LOADTEST_THRESHOLD_SCENARIO: 'resolve', LOADTEST_THRESHOLD_P95_MS: '0' };
+
+  assert.throws(() => overriddenP95Ms(env, 'resolve', 150), /LOADTEST_THRESHOLD_P95_MS/);
+});
+

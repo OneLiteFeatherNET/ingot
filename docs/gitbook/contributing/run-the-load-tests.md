@@ -37,6 +37,7 @@ The options are:
 | `--size` | `N`, `T`, `S`, `M`, `L` | chart default resources, and no result record |
 | `--reference` | flag | off |
 | `--parallelism` | whole number of at least 1 | 1 |
+| `--threshold` | `<scenario>=<ms>`: a whole number of milliseconds for the scenario of the run, for example `resolve=200`. Given once. | the declared p95 limit of the scenario in `loadtest/lib/thresholds.ts` |
 
 The runner reads further settings from its environment:
 
@@ -73,6 +74,8 @@ A plateau step passes when every minute of its hold meets all three limits:
 - no iteration was dropped, because the load generator could not start it.
 
 A step that breaks in its last minute does not pass. The limits are kept in `loadtest/lib/thresholds.ts`. Until the first measured run sets them, every limit is provisional.
+
+A run can replace the p95 limit of its own scenario with `--threshold`, for example `--scenario resolve --threshold resolve=200` for a 200 ms limit. The other limits keep their declared values, and the flag is refused when it names another scenario than the run's. `deploy` cannot be overridden, because its limit depends on the artifact size. The override is passed to the scripts, so the breakpoint and the plateau verdicts both use it.
 
 ## Read the maximum table
 
