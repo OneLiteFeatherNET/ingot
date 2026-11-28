@@ -19,6 +19,8 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import PasswordCard from './PasswordCard.vue'
 import { useSession } from '../../store/session'
 import { expectPrimitiveControls } from '../../helpers/primitiveControls'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 
 const toast = vi.hoisted(() => ({ success: vi.fn() }))
 
@@ -152,8 +154,8 @@ describe('PasswordCard', () => {
     await submit()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('The current password is wrong')
-    expect(wrapper.find('[data-ingot-component="md-alert"]').attributes('data-tone'), 'the wrong password is drawn with the error tone').toBe('error')
-    expect(wrapper.find('[data-ingot-component="md-alert"]').attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(wrapper.findComponent(MdAlert as Component).attributes('data-tone'), 'the wrong password is drawn with the error tone').toBe('error')
+    expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
     expect(toast.success).not.toHaveBeenCalled()
     expect(wrapper.find<HTMLInputElement>('#account-new-password').element.value, 'the new password stays for another try').toBe('new-password-123')
   })

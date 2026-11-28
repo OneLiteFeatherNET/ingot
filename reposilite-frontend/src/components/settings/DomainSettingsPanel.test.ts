@@ -19,6 +19,8 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { ref } from 'vue'
 import DomainSettingsPanel from './DomainSettingsPanel.vue'
 import { configurationStoreKey, createConfigurationStore } from '../../store/configuration'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 
 vi.mock('../../store/session', () => ({
   useSession: () => ({ client: { value: null }, can: () => true })
@@ -45,10 +47,10 @@ describe('DomainSettingsPanel', () => {
     }) as VueWrapper
     await flushPromises()
 
-    const alert = wrapper.find('[data-ingot-component="md-alert"]')
+    const alert = wrapper.findComponent(MdAlert as Component)
     expect(alert.text(), 'the load failure is explained').toContain('Cannot load configuration')
     expect(alert.attributes('data-tone'), 'the load failure is drawn with the error tone').toBe('error')
-    expect(alert.attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
     expect(alert.attributes('role'), 'the failure is announced once, on the alert root').toBe('alert')
   })
 })

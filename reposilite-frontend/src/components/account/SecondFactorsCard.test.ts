@@ -17,6 +17,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import SecondFactorsCard from './SecondFactorsCard.vue'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const passkeys = vi.hoisted(() => ({ supported: true, create: vi.fn() }))
@@ -132,10 +134,10 @@ describe('SecondFactorsCard', () => {
     api.factors.list.mockReset().mockRejectedValue(new Error('The factor list is down'))
     await mountCard()
 
-    const alert = wrapper.find('[data-ingot-component="md-alert"]')
+    const alert = wrapper.findComponent(MdAlert as Component)
     expect(alert.text(), 'the load failure is explained').toContain('The factor list is down')
     expect(alert.attributes('data-tone'), 'the load failure is drawn with the error tone').toBe('error')
-    expect(alert.attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
     expect(alert.attributes('role'), 'the failure is announced once, on the alert root').toBe('alert')
   })
 
@@ -147,10 +149,10 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-name', 'Work phone')
     await click('Save name')
 
-    const alert = wrapper.find('[data-ingot-component="md-alert"]')
+    const alert = wrapper.findComponent(MdAlert as Component)
     expect(alert.text(), 'the refusal is explained').toContain('The name is taken')
     expect(alert.attributes('data-tone'), 'the refused rename is drawn with the error tone').toBe('error')
-    expect(alert.attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
   })
 
   it('draws a refused removal through MdAlert in the error state', async () => {
@@ -161,10 +163,10 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-remove-code', '123456')
     await click('Remove factor')
 
-    const alert = wrapper.find('[data-ingot-component="md-alert"]')
+    const alert = wrapper.findComponent(MdAlert as Component)
     expect(alert.text(), 'the refusal is explained').toContain('The code is wrong')
     expect(alert.attributes('data-tone'), 'the refused removal is drawn with the error tone').toBe('error')
-    expect(alert.attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
   })
 
   it('says so when the account has no second factor yet', async () => {
@@ -251,10 +253,10 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-enrol-code', '000000')
     await click('Confirm')
 
-    const alert = document.querySelector('[data-ingot-component="md-alert"]')
-    expect(alert?.textContent?.trim(), 'the wrong code is explained').toContain('Invalid code')
-    expect(alert?.getAttribute('data-tone'), 'the refused enrolment is drawn with the error tone').toBe('error')
-    expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    const alert = wrapper.findComponent(MdAlert as Component)
+    expect(alert.text(), 'the wrong code is explained').toContain('Invalid code')
+    expect(alert.attributes('data-tone'), 'the refused enrolment is drawn with the error tone').toBe('error')
+    expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
   })
 
   it('keeps the recovery codes dialog open until the stored check box is ticked', async () => {
