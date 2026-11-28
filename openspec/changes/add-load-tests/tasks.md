@@ -181,7 +181,7 @@ directory. Task checkboxes are ticked in the follow-up pull request, never in th
 - [ ] 9.3 Test (`test(loadtest)`): `loadtest/lib/config.test.ts` asserts that `K6_GENERATOR_MEMORY_LIMIT` and `K6_GENERATOR_HEADROOM`
   are Kubernetes memory quantities and that the headroom is positive and below the limit. `loadtest/runner/testrun.test.ts` asserts
   that the `TestRun` sets `spec.runner.resources` with requests equal to limits, both at the memory limit.
-- [ ] 9.4 Add the two constants to `loadtest/lib/config.ts` next to `K6_IMAGE`, with the values measured in task 9.9, and write the
+- [ ] 9.4 Add the two constants to `loadtest/lib/config.ts` next to `K6_IMAGE`, with provisional values that task 9.10 replaces with the measured ones, and write the
   resources into the `TestRun` in `loadtest/runner/testrun.ts` (`fix(loadtest)`). Verify: the tests of 9.3 pass.
 - [ ] 9.5 Test (`loadtest/scenarios/deploy.test.ts`, `test(loadtest)`): a pure function of `loadtest/scenarios/deploy-plan.ts`, which
   takes the generator and the sender as arguments, generates the 200 MB body before the PUT, and generates it again on the next
