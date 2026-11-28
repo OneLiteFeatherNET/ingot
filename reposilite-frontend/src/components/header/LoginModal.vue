@@ -494,7 +494,6 @@ const submitLabel = computed(() => {
             <MdAlert
               v-if="failure"
               tone="error"
-              data-ingot-state="error"
             >
               {{ failure }}
             </MdAlert>
@@ -564,7 +563,6 @@ const submitLabel = computed(() => {
             <MdAlert
               v-if="failure"
               tone="error"
-              data-ingot-state="error"
             >
               {{ failure }}
             </MdAlert>
@@ -680,7 +678,6 @@ const submitLabel = computed(() => {
             <MdAlert
               v-if="providersFailed"
               tone="error"
-              data-ingot-state="error"
             >
               Sign in options could not be loaded
             </MdAlert>

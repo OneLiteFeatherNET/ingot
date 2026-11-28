@@ -501,7 +501,6 @@ const validateDomain = (text: string, existing: string[]) => {
         <MdAlert
           v-if="failure"
           tone="error"
-          data-ingot-state="error"
         >
           {{ failure }}
         </MdAlert>

@@ -337,7 +337,6 @@ const save = async () => {
           v-if="serverError"
           tone="error"
           data-test="parents-error"
-          data-ingot-state="error"
         >
           {{ serverError }}
           <template
