@@ -106,7 +106,7 @@ The dashboard animates a change of page, a menu, a dialog and a few other surfac
 | `maintenance-view` | experimental | `src/components/maintenance/MaintenanceView.vue` | none | none | none |
 | `mapping-step` | experimental | `src/components/migration/MappingStep.vue` | none | none | none |
 | `maven-options-panel` | experimental | `src/components/repositories/MavenOptionsPanel.vue` | none | none | none |
-| `md-alert` | experimental | `src/components/md/MdAlert.vue` | none | none | none |
+| `md-alert` | experimental | `src/components/md/MdAlert.vue` | none | `error` | none |
 | `md-avatar` | experimental | `src/components/md/MdAvatar.vue` | none | none | none |
 | `md-badge` | experimental | `src/components/md/MdBadge.vue` | none | none | none |
 | `md-breadcrumb` | experimental | `src/components/md/MdBreadcrumb.vue` | none | none | none |
