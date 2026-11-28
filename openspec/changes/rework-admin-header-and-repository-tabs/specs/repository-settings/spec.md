@@ -5,15 +5,15 @@
 ### Requirement: Repository settings in tabs
 
 The page of one repository, at `/settings/repositories/<name>`, SHALL show its fields in six tabs under the repository type
-section: General, Storage, Access, Mirror and proxy, Policy and Advanced, in that order. Every field of the repository
+section: General, Storage, Access, Mirror and proxy, Policy, Advanced, in that order. Every field of the repository
 entry SHALL be in exactly one tab. The type section and the delete action SHALL NOT be a tab; the delete action SHALL be
 drawn below the tab panel on every tab.
 
 #### Scenario: Six tabs in order
 
 - **WHEN** a visitor opens a repository page
-- **THEN** the tab list has the tabs General, Storage, Access, Mirror and proxy, Policy and Advanced, in that order, and General
-  is selected
+- **THEN** the tab list has the six tabs General, Storage, Access, Mirror and proxy, Policy, Advanced, in that order, and
+  General is selected
 
 #### Scenario: Every field has one tab
 
@@ -27,8 +27,8 @@ drawn below the tab panel on every tab.
 
 ### Requirement: Tab address
 
-The selected tab SHALL be the query parameter `tab` of the repository page, with the keys General, Storage, Access, Mirror,
-Policy and Advanced in lower case as listed in the design. A missing or unknown key SHALL open General. A change of tab SHALL
+The selected tab SHALL be the query parameter `tab` of the repository page, with the keys general, storage, access, mirror,
+policy and advanced, one per tab in the order above. A missing or unknown key SHALL open General. A change of tab SHALL
 replace the history entry, so that the back button does not step through the tabs. A rename of the repository SHALL keep the
 selected tab.
 

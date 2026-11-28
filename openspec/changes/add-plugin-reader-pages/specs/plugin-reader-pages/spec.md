@@ -69,12 +69,15 @@ before. A path that contains `..`, `//`, an empty segment or a percent-encoded c
 #### Scenario: Traversal does not match
 
 - **WHEN** an anonymous caller sends `GET /api/plugins/<plugin>/releases/../admin`
-- **THEN** the answer is `401`, and the handler does not run
+- **THEN** the request is not an exempt read, and the answer depends on the plugin: when `<plugin>` has an admin page the answer
+  is `401` and the handler does not run, and when `<plugin>` has no admin page and the path is not one of its declared sources
+  the request is handled as before
 
 #### Scenario: Another plugin's source is not exempt
 
-- **WHEN** an anonymous caller sends `GET /api/plugins/<other>/releases` and `releases` is a reader source of a different plugin only
-- **THEN** the answer is `401`
+- **WHEN** an anonymous caller sends `GET /api/plugins/<other>/releases`, and `releases` is a reader source of a different plugin only
+- **THEN** the source is not a source of `<other>`, so the exemption does not apply: when `<other>` has an admin page the answer
+  is `401`, and when `<other>` has no admin page and no source at that path the request is handled as before
 
 ### Requirement: Reader answers are per viewer
 
