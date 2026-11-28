@@ -22,7 +22,7 @@ import { ARTIFACT_SIZES, type ArtifactSize, generateArtifact } from '../lib/arti
 import { basicAuthHeader } from '../lib/auth.ts';
 import { statusIs } from '../lib/checks.ts';
 import { profileOptions } from '../profiles/options.ts';
-import { DEPLOY_EXPECTED_STATUSES, DEPLOY_P95_MS, DEPLOY_SIZES, deployPath } from './deploy-plan.ts';
+import { DEPLOY_EXPECTED_STATUSES, DEPLOY_P95_MS, DEPLOY_SIZES, deployPath, deployRequestTags } from './deploy-plan.ts';
 
 /** The executor of the profile the runner chose, with the p95 limit of this scenario. */
 export const options = profileOptions(__ENV, 'deploy', DEPLOY_P95_MS);
@@ -52,7 +52,7 @@ export function deployIteration(sequence: number, size: ArtifactSize): void {
   const body = bodyOf(size).buffer as ArrayBuffer;
   const response = http.put(`${BASE_URL}${deployPath(REPOSITORY, COORDINATE, sequence)}`, body, {
     headers: basicAuthHeader(__ENV.LOADTEST_USER ?? '', __ENV.LOADTEST_PASSWORD ?? ''),
-    tags: { scenario: 'deploy', size },
+    tags: deployRequestTags(size),
     responseCallback: http.expectedStatuses(...DEPLOY_EXPECTED_STATUSES),
   });
   check(response, { [`deploy ${size} answered 200`]: statusIs(200) });

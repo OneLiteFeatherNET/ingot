@@ -114,6 +114,7 @@ async function main(argv: readonly string[]): Promise<void> {
     profile: options.profile,
     scenario: options.scenario,
     ingotVersion,
+    size: size?.name,
     parallelism,
     configMap,
     archiveFile,

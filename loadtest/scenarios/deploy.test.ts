@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { ARTIFACT_SIZES } from '../lib/artifacts.ts';
 import { thresholdFor } from '../lib/thresholds.ts';
-import { DEPLOY_EXPECTED_STATUSES, DEPLOY_P95_MS, DEPLOY_SIZES, deployPath } from './deploy-plan.ts';
+import { DEPLOY_EXPECTED_STATUSES, DEPLOY_P95_MS, DEPLOY_SIZES, deployPath, deployRequestTags } from './deploy-plan.ts';
 
 const SCENARIO_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 
@@ -56,4 +56,11 @@ test('the deploy script runs the profile the runner chose instead of a single it
 
 test('the deploy profile is held to the p95 limit of its largest size, which dominates the p95 of the cycle', () => {
   assert.equal(DEPLOY_P95_MS, thresholdFor('deploy', '200MB').p95Ms);
+});
+
+test('the deploy requests carry the artifact size under their own key, so the pod size tag of the run is kept', () => {
+  const tags = deployRequestTags('1MB');
+
+  assert.deepEqual(tags, { scenario: 'deploy', artifact_size: '1MB' });
+  assert.equal('size' in tags, false, 'size is the pod size tag of the run');
 });

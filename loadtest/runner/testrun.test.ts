@@ -127,3 +127,11 @@ test('the test run refuses a namespace other than the load test namespace', () =
 test('the test run is kept after it ends, so the runner reads its stage and the uninstall removes it', () => {
   assert.equal('cleanup' in buildTestRun(input).spec, false);
 });
+
+test('the test run tags its samples with the pod size when the run has one', () => {
+  assert.match(buildTestRun({ ...input, size: 'M' }).spec.arguments, /--tag size=M/);
+});
+
+test('the test run carries no size tag when the run has no pod size', () => {
+  assert.doesNotMatch(buildTestRun(input).spec.arguments, /--tag size=/);
+});
