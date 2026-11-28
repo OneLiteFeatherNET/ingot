@@ -90,3 +90,52 @@ test('the breakpoint profile runs the whole ramp when LOADTEST_ABORT_ON_FAIL is 
     { threshold: 'p(95)<150', abortOnFail: false, delayAbortEval: '150s' },
   ]);
 });
+
+test('the deploy profile runs the 200 MB size in its own constant-arrival-rate executor capped at the derived cap', () => {
+  const options = profileOptions({ LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40' }, 'deploy', 150);
+
+  const large = Object.values(options.scenarios ?? {}).filter((scenario) => scenario.exec === 'largeDeploy');
+  assert.equal(large.length, 1, 'exactly one executor runs the 200 MB size');
+  assert.equal(large[0]?.executor, 'constant-arrival-rate');
+  assert.equal(large[0]?.maxVUs, 7, 'the derived cap of a 2Gi generator with 512Mi headroom');
+});
+
+test('the 200 MB executor runs only the 200 MB size and the other sizes keep their own executor', () => {
+  const options = profileOptions({ LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40' }, 'deploy', 150);
+
+  const scenarios = options.scenarios ?? {};
+  assert.deepEqual(Object.keys(scenarios), ['deploy', 'deploy-200mb']);
+  assert.equal(scenarios.deploy?.exec, 'default', 'the other sizes keep the default function');
+  assert.equal(scenarios.deploy?.executor, 'constant-arrival-rate');
+});
+
+test('the two deploy executors together hold the rate of the profile', () => {
+  const options = profileOptions({ LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40' }, 'deploy', 150);
+
+  const scenarios = options.scenarios ?? {};
+  assert.equal(scenarios.deploy?.executor === 'constant-arrival-rate' ? scenarios.deploy.rate : 0, 30);
+  assert.equal(scenarios['deploy-200mb']?.executor === 'constant-arrival-rate' ? scenarios['deploy-200mb'].rate : 0, 10);
+});
+
+test('the 200 MB executor takes the cap given in LOADTEST_DEPLOY_CAP', () => {
+  const options = profileOptions(
+    { LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40', LOADTEST_DEPLOY_CAP: '4' },
+    'deploy',
+    150,
+  );
+
+  assert.equal(options.scenarios?.['deploy-200mb']?.maxVUs, 4);
+});
+
+test('a LOADTEST_DEPLOY_CAP over the memory rule is refused, and the refusal names the cap and the limit', () => {
+  assert.throws(
+    () => profileOptions({ LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40', LOADTEST_DEPLOY_CAP: '9' }, 'deploy', 150),
+    /deploy cap 9 needs 2312Mi, more than the generator memory limit 2Gi/,
+  );
+});
+
+test('a scenario other than deploy gets no 200 MB executor', () => {
+  const options = profileOptions({ LOADTEST_PROFILE: 'soak', LOADTEST_RATE: '40' }, 'resolve', 150);
+
+  assert.deepEqual(Object.keys(options.scenarios ?? {}), ['resolve']);
+});
