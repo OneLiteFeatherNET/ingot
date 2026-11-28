@@ -28,7 +28,7 @@ import { NODES, answer, failure, makeNodesApi } from './teamTestKit'
 const wireInstant = (iso: string) => Date.parse(iso) / 1000
 
 // The session is replaced by a ref of the client, so each test decides what the server answers.
-const holder = vi.hoisted(() => ({ session: null as null | { client: Ref<{ identity: Record<string, unknown>; tokens: Record<string, unknown> }>; instanceAdmin: Ref<boolean> } }))
+const holder = vi.hoisted(() => ({ session: null as null | { client: Ref<{ identity: Record<string, unknown>; tokens: Record<string, unknown> }>; instanceAdmin: Ref<boolean>; can: (node: string) => boolean } }))
 
 vi.mock('../../store/session', () => ({ useSession: () => holder.session }))
 
@@ -138,7 +138,8 @@ describe('PrincipalDetail', () => {
         identity: { principals, principalTokens: vi.fn(() => tokensApi), nodes, teams },
         tokens: { get: legacyGet }
       }),
-      instanceAdmin: ref(true)
+      instanceAdmin: ref(true),
+      can: () => true
     }
   })
 
