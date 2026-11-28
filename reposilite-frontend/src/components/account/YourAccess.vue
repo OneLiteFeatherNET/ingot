@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import TokenTag from '../tokens/TokenTag.vue'
 import MdCard from '../md/MdCard.vue'
+import MdStatePanel from '../md/MdStatePanel.vue'
 import type { AccessView } from './accessView'
 
 /*
@@ -24,7 +25,10 @@ import type { AccessView } from './accessView'
  * control that changes anything. The account view fetches the summary and passes it in.
  *
  * Props:
- *   access         the view model (see accessView.ts), or its loading and unavailable states
+ *   access         the view model (see accessView.ts), or its loading, unavailable and error states
+ *   error          the error text of a failed load, shown with the Retry control of the error state
+ *
+ * Retry is the only control of the section, and it only asks the account view for the summary again.
  *
  * Every Explain link goes to the how-to page, whatever the principal's rights: the account page never links to the
  * access check, so the same target serves every signed in principal. The page is outside the dashboard, so its link
@@ -32,6 +36,11 @@ import type { AccessView } from './accessView'
  */
 defineProps<{
   access: AccessView
+  error?: string
+}>()
+
+defineEmits<{
+  retry: []
 }>()
 
 const HOW_TO = 'https://github.com/OneLiteFeatherNET/ingot/blob/main/docs/gitbook/manage/access/check-access.md'
@@ -66,6 +75,13 @@ const HOW_TO = 'https://github.com/OneLiteFeatherNET/ingot/blob/main/docs/gitboo
       >
         Loading your access
       </p>
+      <MdStatePanel
+        v-else-if="access.status === 'error'"
+        state="error"
+        title="Could not load your access"
+        :description="error"
+        @retry="$emit('retry')"
+      />
       <p
         v-else-if="access.status === 'unavailable'"
         class="md-body-medium text-on-surface-variant"

@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { errorMessage } from '../../helpers/toast'
 import { useSession } from '../../store/session'
 import TokenList from '../identity/TokenList.vue'
 import PasswordCard from './PasswordCard.vue'
@@ -47,13 +48,22 @@ const passwordChanged = () => {
   mustChangePassword.value = false
 }
 
-// The access summary is asked for once, when the page opens. Until it arrives the section says so; the rest of the page does not wait.
-const summary = ref<OwnAccessSummary | 'loading' | 'unavailable'>('loading')
+// The access summary is asked for when the page opens and again on Retry. Until it arrives the section says so; the rest of
+// the page does not wait. A 404 means an older server (unavailable); any other failure keeps its text for the Retry state.
+const summary = ref<OwnAccessSummary | 'loading' | 'unavailable' | 'error'>('loading')
+const accessError = ref('')
 const loadAccess = async () => {
+  summary.value = 'loading'
   try {
     summary.value = (await identity.value.access()).data
-  } catch {
-    summary.value = 'unavailable'
+  } catch (error) {
+    const status = (error as { response?: { status?: number } } | null)?.response?.status
+    if (status === 404) {
+      summary.value = 'unavailable'
+    } else {
+      accessError.value = errorMessage(error)
+      summary.value = 'error'
+    }
   }
 }
 onMounted(loadAccess)
@@ -102,6 +112,8 @@ const sources = computed<string[]>(() => (answer.value
               v-if="principal"
               class="min-w-0"
               :access="access"
+              :error="accessError"
+              @retry="loadAccess"
             />
           </div>
           <section

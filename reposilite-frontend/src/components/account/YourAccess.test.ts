@@ -103,3 +103,38 @@ describe('YourAccess Explain links', () => {
     expect(card.classes()).not.toContain('rounded-corner-large')
   })
 })
+
+describe('YourAccess failed load', () => {
+  let wrapper: VueWrapper | undefined
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+  })
+
+  const mountFailed = (error: string): VueWrapper => mount(YourAccess, {
+    props: { access: accessView('error'), error },
+    global: { plugins: [routerBelow('/')] },
+    attachTo: document.body
+  }) as VueWrapper
+
+  it('shows the error text with one Retry control', async () => {
+    wrapper = mountFailed('The access check is broken')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('The access check is broken')
+    const buttons = wrapper.findAll('button')
+    expect(buttons, 'Retry is the only control').toHaveLength(1)
+    expect(buttons[0].text()).toContain('Retry')
+  })
+
+  it('emits retry when Retry is clicked, and nothing else', async () => {
+    wrapper = mountFailed('The access check is broken')
+    await flushPromises()
+
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.emitted('retry'), 'the parent is asked to reload the summary').toHaveLength(1)
+  })
+})
