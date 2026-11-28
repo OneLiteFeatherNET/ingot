@@ -24,6 +24,7 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import download from 'downloadjs'
 import { configurationStoreKey, useConfiguration } from '../../store/configuration'
+import MdAlert from '../md/MdAlert.vue'
 import MdButton from '../md/MdButton.vue'
 import PasswordDialog from '../settings/PasswordDialog.vue'
 import SettingsDownloadMenu from '../settings/SettingsDownloadMenu.vue'
@@ -272,13 +273,12 @@ const discard = () => store.discardChanges()
       </RouterLink>
     </p>
 
-    <p
+    <MdAlert
       v-if="loadError"
-      role="alert"
-      class="md-body-medium text-error"
+      tone="error"
     >
       {{ loadError }}
-    </p>
+    </MdAlert>
 
     <SettingsImportErrors
       v-if="importErrors.length > 0"

@@ -266,13 +266,12 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
         Second factors
       </h3>
 
-      <p
+      <MdAlert
         v-if="loadFailure"
-        role="alert"
-        class="md-body-medium text-error"
+        tone="error"
       >
         {{ loadFailure }}
-      </p>
+      </MdAlert>
       <p
         v-else-if="emptyList"
         class="md-body-medium text-on-surface-variant"
@@ -334,13 +333,12 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
             >
               Cancel
             </MdButton>
-            <p
+            <MdAlert
               v-if="editFailure"
-              role="alert"
-              class="w-full md-body-medium text-error"
+              tone="error"
             >
               {{ editFailure }}
-            </p>
+            </MdAlert>
           </form>
 
           <form
@@ -368,13 +366,12 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
             >
               Cancel
             </MdButton>
-            <p
+            <MdAlert
               v-if="editFailure"
-              role="alert"
-              class="w-full md-body-medium text-error"
+              tone="error"
             >
               {{ editFailure }}
-            </p>
+            </MdAlert>
           </form>
         </li>
       </ul>
@@ -445,13 +442,12 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
         />
       </div>
 
-      <p
+      <MdAlert
         v-if="enrolFailure"
-        role="alert"
-        class="mt-3 md-body-medium text-error"
+        tone="error"
       >
         {{ enrolFailure }}
-      </p>
+      </MdAlert>
 
       <template #actions>
         <MdDialogActions>

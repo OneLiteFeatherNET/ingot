@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { createSuccessToast, errorMessage } from '../../helpers/toast'
+import MdAlert from '../md/MdAlert.vue'
 import MdButton from '../md/MdButton.vue'
 import MdCard from '../md/MdCard.vue'
 import MdSection from '../md/MdSection.vue'
@@ -154,13 +155,12 @@ const submit = async () => {
             :error="confirmError"
             error-text="Passwords do not match"
           />
-          <p
+          <MdAlert
             v-if="failure"
-            role="alert"
-            class="md-body-medium text-error"
+            tone="error"
           >
             {{ failure }}
-          </p>
+          </MdAlert>
           <div class="flex justify-end">
             <MdButton
               type="submit"
