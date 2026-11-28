@@ -19,7 +19,9 @@ import { mount, flushPromises } from '@vue/test-utils'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import type { Router } from 'vue-router'
-import type { Ref } from 'vue'
+import type { Component, Ref } from 'vue'
+import MdCard from '../md/MdCard.vue'
+import MdSideSheet from '../md/MdSideSheet.vue'
 import * as session from '../../store/session'
 import SearchView from './SearchView.vue'
 
@@ -842,7 +844,7 @@ describe('SearchView keyboard', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="open-filters"]').attributes('aria-expanded')).toBe('true')
 
-    await press(wrapper.find('[data-ingot-component="md-side-sheet"]'), 'Escape')
+    await press(wrapper.find('[role="dialog"]'), 'Escape')
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   })
@@ -852,7 +854,7 @@ describe('SearchView keyboard', () => {
 
     await wrapper.find('[data-test="open-filters"]').trigger('click')
 
-    const sheet = wrapper.find('[data-ingot-component="md-side-sheet"]')
+    const sheet = wrapper.findComponent(MdSideSheet as Component)
     expect(sheet.exists(), 'the filters open in MdSideSheet, not in a view-drawn overlay').toBe(true)
     expect(sheet.find('[data-test="filter-panel"]').exists(), 'the filter contents sit inside the sheet').toBe(true)
     expect(sheet.find('[data-test="show-results"]').exists(), 'the sheet keeps its Show results action').toBe(true)
@@ -863,7 +865,7 @@ describe('SearchView keyboard', () => {
 
     await wrapper.find('[data-test="open-filters"]').trigger('click')
 
-    const sheet = wrapper.find('[data-ingot-component="md-side-sheet"]')
+    const sheet = wrapper.find('[role="dialog"]')
     const labelId = sheet.attributes('aria-labelledby')
     expect(labelId, 'the sheet is labelled by an id').toBeTruthy()
     expect(sheet.element.querySelector(`#${labelId}`)?.textContent?.trim()).toBe('Filters')
@@ -876,10 +878,10 @@ describe('SearchView keyboard', () => {
     trigger.element.focus()
     await trigger.trigger('click')
     await flushPromises()
-    await press(wrapper.find('[data-ingot-component="md-side-sheet"]'), 'Escape')
+    await press(wrapper.find('[role="dialog"]'), 'Escape')
     await flushPromises()
 
-    expect(wrapper.find('[data-ingot-component="md-side-sheet"]').exists()).toBe(false)
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     expect(document.activeElement, 'focus goes back to the button that opened the sheet').toBe(trigger.element)
   })
 })
@@ -889,7 +891,7 @@ describe('SearchView cards', () => {
     await mountAt('/search')
 
     const list = wrapper.find('[data-test="results"]')
-    expect(list.attributes('data-ingot-component'), 'the results sit on a shared card').toBe('md-card')
+    expect(wrapper.findAllComponents(MdCard as Component).map(card => card.element as Element), 'the results sit on a shared card').toContain(list.element)
     expect(list.attributes('data-variant'), 'the results lie flat on the page').toBe('low')
   })
 
@@ -898,7 +900,7 @@ describe('SearchView cards', () => {
     await mountAt('/search', { client })
 
     const skeleton = wrapper.find('[data-test="skeleton"]')
-    expect(skeleton.attributes('data-ingot-component'), 'the skeleton sits on a shared card').toBe('md-card')
+    expect(wrapper.findAllComponents(MdCard as Component).map(card => card.element as Element), 'the skeleton sits on a shared card').toContain(skeleton.element)
     expect(skeleton.attributes('data-variant'), 'the skeleton lies flat on the page').toBe('low')
   })
 })
