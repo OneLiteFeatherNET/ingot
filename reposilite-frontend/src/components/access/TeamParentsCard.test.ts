@@ -126,6 +126,16 @@ describe('TeamParentsCard', () => {
       expect(wrapper.text()).not.toContain('Loading...')
     })
 
+    it('shows skeleton bars and a status line on the first load, without a pulse', async () => {
+      teams.parents.mockReturnValue(new Promise(() => undefined))
+      await mountCard()
+
+      const loading = wrapper.find('[data-test="parents-loading"]')
+      expect(loading.findAll('[data-shape="bar"]').length, 'the skeleton is drawn').toBeGreaterThan(0)
+      expect(loading.attributes('role'), 'the loading line is a status').toBe('status')
+      expect(wrapper.find('.animate-pulse').exists(), 'nothing pulses on its own').toBe(false)
+    })
+
     it('shows the failure with a retry that reads the parents again', async () => {
       teams.parents.mockRejectedValueOnce(failure(500, 'Store unavailable'))
       await mountCard()

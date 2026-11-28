@@ -109,6 +109,16 @@ describe('TeamDetail', () => {
       expect(wrapper!.text(), 'the loading panel has no plain loading line').not.toContain('Loading...')
     })
 
+    it('shows skeleton bars and a status line on the first load, without a pulse', async () => {
+      teams.get.mockReturnValue(new Promise(() => {}))
+      await mountDetail('developers')
+
+      const loading = wrapper!.find('[aria-busy="true"]')
+      expect(loading.findAll('[data-shape="bar"]').length, 'the skeleton is drawn').toBeGreaterThan(0)
+      expect(loading.attributes('role'), 'the loading line is a status').toBe('status')
+      expect(wrapper!.find('.animate-pulse').exists(), 'nothing pulses on its own').toBe(false)
+    })
+
     it('reads the team named by the address', async () => {
       await mountDetail('developers')
 

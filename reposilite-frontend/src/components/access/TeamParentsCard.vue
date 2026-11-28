@@ -242,6 +242,7 @@ const save = async () => {
       <MdStatePanel
         v-if="status === 'loading'"
         state="loading"
+        role="status"
         data-ingot-state="loading"
         data-test="parents-loading"
       />
