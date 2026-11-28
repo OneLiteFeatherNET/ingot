@@ -129,6 +129,19 @@ describe('AuditView loading', () => {
     expect(wrapper.text()).toContain('No events match these filters.')
   })
 
+  it('shows a failed first load in the state panel in its error state', async () => {
+    session.client = fakeClient({
+      list: vi.fn(() => Promise.reject(new Error('Network is down'))),
+    })
+
+    const wrapper = await mountView()
+
+    const panel = wrapper.find('[data-ingot-state="error"]')
+    expect(panel.exists(), 'the failure is drawn by the shared state panel').toBe(true)
+    expect(panel.text(), 'the error text is in the panel').toContain('Network is down')
+    expect(wrapper.findAll('button').filter(button => button.text() === 'Retry'), 'exactly one Retry').toHaveLength(1)
+  })
+
   it('shows the error with a retry, and loads the list again on retry', async () => {
     session.client = fakeClient({
       list: vi.fn()
