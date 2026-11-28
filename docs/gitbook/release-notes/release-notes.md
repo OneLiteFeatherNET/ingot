@@ -27,6 +27,7 @@ lists the patch releases of that line.
 A fix goes to an older line only as a backport. Only security fixes are backported, and their pull requests carry the type
 `fix(security)` in the title. A backport lands on the release branch as a commit of the same type, and the next patch release of that
 line lists it in the changelog of that branch. A fix of type `fix` or `perf` reaches users through `main` and its next release only.
+A pull request from a release branch into `main` is refused by CI, because a release branch is never merged into `main`.
 The [release runbook](https://github.com/OneLiteFeatherNET/ingot/blob/main/.github/RELEASE.md#backport-a-security-fix) describes the
 backport steps.
 
