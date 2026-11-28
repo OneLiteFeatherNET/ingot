@@ -245,6 +245,11 @@ watch(
 // address names none or one the server does not have, or once the list has arrived. The page answers
 // with a replace, after which the two agree and nothing is reported again, so there is no loop.
 watch([activeDomain, () => props.domain], ([domain, requested]) => {
+  // An address that names a domain the server does not have goes back to the settings page, not to the first domain.
+  if (requested && domains.value.length > 0 && !domains.value.includes(requested)) {
+    router.replace({ name: 'settings', query: route.query, hash: route.hash })
+    return
+  }
   if (domain && domain !== requested && !hubShown.value && !repositoriesRoute.value) emit('update:domain', domain)
 }, { immediate: true })
 

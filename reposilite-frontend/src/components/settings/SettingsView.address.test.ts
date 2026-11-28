@@ -41,17 +41,19 @@ const serverWithDomains = (...domains: string[]) => ({
 })
 
 // The router is imported after the module reset, like the view, so both share one copy of vue-router.
-const mountSettings = async (props: { domain?: string }) => {
+const mountSettings = async (props: { domain?: string }, path = '/settings') => {
   const { default: SettingsView } = await import('./SettingsView.vue') as { default: Component }
   const { createMemoryHistory, createRouter } = await import('vue-router')
   const router = createRouter({
     history: createMemoryHistory(),
     routes: stubRoutes()
   })
-  return mount(SettingsView, {
+  await router.push(path)
+  const wrapper = mount(SettingsView, {
     props: { selectedTab: 'Settings', ...props },
     global: { plugins: [router] }
   })
+  return Object.assign(wrapper, { router })
 }
 
 describe('SettingsView address', () => {
@@ -91,5 +93,22 @@ describe('SettingsView address', () => {
     await flushPromises()
 
     expect(wrapper.emitted('update:domain')).toBeUndefined()
+  })
+
+  it('sends an address that names a domain the server does not have back to the settings page', async () => {
+    const mounted = await mountSettings({ domain: 'javadoc' }, '/settings/javadoc')
+    wrapper = mounted
+    await flushPromises()
+
+    expect(mounted.router.currentRoute.value.fullPath, 'the address leaves the unknown domain').toBe('/settings')
+    expect(wrapper.emitted('update:domain'), 'the first domain is not reported in its place').toBeUndefined()
+  })
+
+  it('keeps the address of a domain the server has', async () => {
+    const mounted = await mountSettings({ domain: 'proxy' }, '/settings/proxy')
+    wrapper = mounted
+    await flushPromises()
+
+    expect(mounted.router.currentRoute.value.fullPath).toBe('/settings/proxy')
   })
 })
