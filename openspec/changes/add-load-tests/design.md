@@ -126,13 +126,65 @@ The dashboard JSON is checked in at `loadtest/grafana/ingot-load-tests.json`. Bu
 interface would lose it on the next rebuild of the instance and leave no review of changes. The JSON is validated by a unit test
 that checks the variables and the panel titles.
 
-### D10. Seeded test data and no login throttling
+### D10. Seeded test data, a per-iteration 200 MB body and no login throttling
 
 `setup()` creates the fixtures through the Ingot admin API, the same path a user takes, and never writes to the database or the
 bucket directly: artifacts of the sizes the scenarios use, versions for the metadata and resolve scenarios, tokens and users for
 auth, and the search index inputs. A failed fixture call fails the setup. A fixed seed makes the bytes and the checksums identical
-across runs. The 200 MB deploy body is streamed in chunks from the seeded generator and is never held in memory per virtual user.
-Login throttling stays at its default, off, so that the auth scenario measures the credential path and not the throttle.
+across runs. Login throttling stays at its default, off, so that the auth scenario measures the credential path and not the throttle.
+
+The 200 MB deploy body is generated per iteration from the seeded generator, sent once, and dropped when the iteration returns. It
+is not streamed and it is not kept between iterations. Its concurrency is capped by its own executor, so that the bodies in memory
+at once fit the memory of the load generator pod.
+
+Why: k6 cannot send a streamed request body. `k6/http` takes a request body as `RequestBody = string | StructuredRequestBody |
+ArrayBuffer` (`loadtest/node_modules/@types/k6/http/index.d.ts`, line 339, from `@types/k6` pinned in `loadtest/package.json`), and
+`experimental/streams` is not accepted there. Every virtual user runs its own JavaScript runtime, so any body a virtual user keeps is
+a full copy per virtual user. The code on main does this: `scenarios/deploy.ts` keeps one body per size in the module-level Map
+`bodies`, so every virtual user that deploys holds its own 200 MB copy. This amendment removes that copy.
+
+Decision:
+
+- Each 200 MB deploy generates its body with `generateArtifact` and the seed of its size, so the bytes and the checksum are the same
+  in every run. The body goes to `http.put` as an `ArrayBuffer` and goes out of scope when the iteration returns.
+- At most one full body exists per in-flight request. A virtual user runs one request at a time, so the bodies in memory are at most
+  the virtual users that are inside a 200 MB iteration.
+- The 200 MB size runs in its own `constant-arrival-rate` executor whose `maxVUs` is the cap. The open model drops an iteration when
+  all of those virtual users are busy, so the 200 MB requests in flight never exceed the cap.
+
+Alternatives considered and rejected:
+
+- A streaming uploader for the 200 MB size alone. It would send the largest size through another client path than 1 KB, 1 MB and
+  50 MB, which makes the 200 MB size incomparable with the others.
+- Dropping the 200 MB size. It loses the largest-artifact data point, the one that stresses the storage and memory path that an
+  operator sizes for.
+
+Memory rule:
+
+    cap x 200 MiB + headroom <= K6_GENERATOR_MEMORY_LIMIT
+
+- `cap` is the `maxVUs` of the 200 MB executor. It is derived as the largest integer that satisfies the rule. A cap given for a run
+  that breaks the rule is refused.
+- `200 MiB` is 209,715,200 bytes, `ARTIFACT_SIZES['200MB']` in `loadtest/lib/artifacts.ts`.
+- `headroom` covers the k6 runtime and the bodies of the other size executors (1 KB, 1 MB and 50 MB), which hold one body per
+  in-flight request in the same pod. It is the constant `K6_GENERATOR_HEADROOM` in `loadtest/lib/config.ts`.
+- `K6_GENERATOR_MEMORY_LIMIT` is the memory limit of the load generator pod. It is set in `loadtest/lib/config.ts` next to `K6_IMAGE`,
+  and the runner writes it to `spec.runner.resources.limits.memory` of the `TestRun` in `loadtest/runner/testrun.ts`. The `TestRun`
+  sets no resources today, so the limit, the headroom and the rule are new with group 9 of tasks.md.
+- Open for the maintainer: the k6 runtime is Go, and its default GOGC of 100 lets the heap grow to about twice its live size before a
+  collection. The headroom must cover that growth, or the runner sets GOGC. Group 9 measures the peak on the cluster before the
+  value is fixed.
+
+Keeping generation out of the timing:
+
+- `k6_http_req_duration_seconds` runs from the send of the request to the end of the response. `http.put` receives the body already
+  built, so generating the body is not part of it.
+- The verdicts read `k6_http_req_duration_seconds` for the p95 (`profiles/step-verdict.ts`), `k6_http_reqs_total` for the error rate
+  and `k6_dropped_iterations_total` for the dropped iterations. No file under `loadtest/` outside the tests reads
+  `iteration_duration`, so the iteration duration is not used for any verdict. Checked against main on 2026-11-28.
+- One effect is not hidden. The virtual user is busy while it generates, so slow generation can let the arrival rate fall behind
+  and count dropped iterations, and a dropped iteration fails a step under the pass rule (D3). The generation time of the 200 MB body
+  is therefore measured on the cluster in group 9, not assumed.
 
 ### D11. Reference pod sizes
 
@@ -232,3 +284,9 @@ Decisions of 2026-11-18 by the maintainer:
 9. Test data is created in `setup()` through the Ingot admin API (D10).
 10. The 200 MB deploy body is streamed and is not held per virtual user (D10).
 11. The mirror scenario (task 3.3) runs its live check in group 5 against the in-cluster upstream mock (task 5.3).
+
+Decision of 2026-11-28 by the maintainer, amending item 10:
+
+12. The 200 MB deploy body is generated per iteration and sent once, not streamed, because k6 accepts no stream as a request body.
+    Its concurrency is capped by the memory limit of the load generator pod (D10). Generation is kept out of the measured request
+    duration, and the amendment ships as the `fix(loadtest)` pull request of group 9 in tasks.md.
