@@ -19,6 +19,7 @@
 
 import type { Options } from 'k6/options';
 import { PROFILES, type Profile } from '../lib/config.ts';
+import { overriddenP95Ms } from '../lib/thresholds.ts';
 import { breakpointScenario } from './breakpoint.ts';
 import { plateauScenarios, plateauSteps } from './plateau.ts';
 import { soakScenario } from './soak.ts';
@@ -29,7 +30,8 @@ export type ScriptVariables = Readonly<Record<string, string | undefined>>;
 /** The function of the scenario module that each iteration runs. */
 const EXEC = 'default';
 
-export function profileOptions(env: ScriptVariables, scenario: string, p95Ms: number): Options {
+export function profileOptions(env: ScriptVariables, scenario: string, declaredP95Ms: number): Options {
+  const p95Ms = overriddenP95Ms(env, scenario, declaredP95Ms);
   switch (profileOf(env)) {
     case 'breakpoint': {
       const breakpoint = breakpointScenario({
