@@ -20,6 +20,7 @@ import { JsonForms } from '@jsonforms/vue'
 import { configurationStoreKey, useConfiguration } from '../../store/configuration'
 import { useSession } from '../../store/session'
 import { ADMIN_NODES } from '../../store/nodeAccess'
+import MdAlert from '../md/MdAlert.vue'
 import { collectionsOf } from './collections'
 import { nestedUischemas } from './nestedLayouts'
 import { domainFormOf } from './domainForm'
@@ -118,13 +119,13 @@ const discardAll = () => {
     >
       Changing these settings needs the settings permission.
     </p>
-    <p
+    <MdAlert
       v-else-if="store.loadError.value"
-      role="alert"
-      class="md-body-medium text-error"
+      tone="error"
+      data-ingot-state="error"
     >
       {{ store.loadError.value }}
-    </p>
+    </MdAlert>
     <JsonForms
       v-else-if="form && store.configurations.value[domain]"
       :config="formsConfiguration"

@@ -152,6 +152,8 @@ describe('PasswordCard', () => {
     await submit()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('The current password is wrong')
+    expect(wrapper.find('[data-ingot-component="md-alert"]').attributes('data-tone'), 'the wrong password is drawn with the error tone').toBe('error')
+    expect(wrapper.find('[data-ingot-component="md-alert"]').attributes('data-ingot-state'), 'the error alert carries the error state').toBe('error')
     expect(toast.success).not.toHaveBeenCalled()
     expect(wrapper.find<HTMLInputElement>('#account-new-password').element.value, 'the new password stays for another try').toBe('new-password-123')
   })
