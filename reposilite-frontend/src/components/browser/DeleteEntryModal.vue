@@ -15,12 +15,13 @@
   -->
 
 <script setup lang="ts">
-import { VueFinalModal } from 'vue-final-modal'
 import { useSession } from '../../store/session'
 import { createErrorToast, errorMessage } from '../../helpers/toast'
 import { computed, useId } from 'vue'
 import useQualifier from '../../store/qualifier'
 import MdButton from '../md/MdButton.vue'
+import MdDialog from '../md/MdDialog.vue'
+import MdDialogActions from '../md/MdDialogActions.vue'
 
 // The entry the modal asks about: its repository path, its name and whether it is a folder.
 interface DeleteTarget {
@@ -72,39 +73,33 @@ const scope = computed(() =>
     id="delete-modal"
     data-ingot-component="delete-entry-modal"
   >
-    <VueFinalModal
+    <MdDialog
       v-if="isOpen"
       :model-value="isOpen"
-      teleport-to="body"
-      :overlay-class="'vfm__overlay bg-scrim/md-scrim'"
-      class="flex items-center justify-center p-4"
+      role="alertdialog"
+      :labelledby="titleId"
+      :describedby="bodyId"
       @update:model-value="(open) => { if (!open) close() }"
     >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        :aria-labelledby="titleId"
-        :aria-describedby="bodyId"
-        class="w-full max-w-md rounded-corner-extra-large bg-surface-container-high p-6 text-on-surface shadow-elevation-3"
+      <h2
+        :id="titleId"
+        class="md-headline-small"
       >
-        <h2
-          :id="titleId"
-          class="md-headline-small"
-        >
-          {{ title }}
-        </h2>
-        <div
-          :id="bodyId"
-          class="mt-4 md-body-medium text-on-surface-variant"
-        >
-          <p class="break-all md-code-medium text-on-surface">
-            {{ fullPath }}
-          </p>
-          <p class="mt-2">
-            {{ scope }}
-          </p>
-        </div>
-        <div class="mt-6 flex justify-end gap-2">
+        {{ title }}
+      </h2>
+      <div
+        :id="bodyId"
+        class="mt-4 md-body-medium text-on-surface-variant"
+      >
+        <p class="break-all md-code-medium text-on-surface">
+          {{ fullPath }}
+        </p>
+        <p class="mt-2">
+          {{ scope }}
+        </p>
+      </div>
+      <template #actions>
+        <MdDialogActions>
           <MdButton
             variant="text"
             @click="close()"
@@ -117,8 +112,8 @@ const scope = computed(() =>
           >
             Delete
           </MdButton>
-        </div>
-      </div>
-    </VueFinalModal>
+        </MdDialogActions>
+      </template>
+    </MdDialog>
   </div>
 </template>

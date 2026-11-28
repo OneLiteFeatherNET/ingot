@@ -70,6 +70,26 @@ describe('DeleteEntryModal', () => {
     wrapper = undefined
   })
 
+  it('is drawn by the shared dialog frame as an alertdialog named by its heading', async () => {
+    mountDialog(file)
+    await flushPromises()
+
+    expect(document.querySelector('[data-ingot-component="dialog-shell"]'), 'the dialog is drawn by MdDialog').not.toBeNull()
+    const name = document.getElementById(dialog()?.getAttribute('aria-labelledby') ?? '')
+    expect(name?.textContent?.trim(), 'the accessible name is the heading').toBe('Delete this file?')
+  })
+
+  it('closes on Escape without deleting anything', async () => {
+    mountDialog(file)
+    await flushPromises()
+
+    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+
+    expect(close, 'Escape closes the dialog').toHaveBeenCalled()
+    expect(deleteRequests, 'Escape deletes nothing').toEqual([])
+  })
+
   it('shows the full path of the file it is about to delete', async () => {
     mountDialog(file)
     await flushPromises()
