@@ -19,6 +19,7 @@ import { computed, ref, watch, type PropType } from 'vue'
 import type { AxiosError, AxiosResponse } from 'axios'
 import { errorMessage } from '../../helpers/toast'
 import { useSession } from '../../store/session'
+import { ADMIN_NODES } from '../../store/nodeAccess'
 import MdButton from '../md/MdButton.vue'
 import MdCard from '../md/MdCard.vue'
 import MdChip from '../md/MdChip.vue'
@@ -72,11 +73,13 @@ const props = defineProps({
 
 const emit = defineEmits(['changed', 'deleted'])
 
-const { client, instanceAdmin: viewerIsAdmin } = useSession()
+const { client, instanceAdmin: viewerIsAdmin, can } = useSession()
 const api = computed(() => client.value.identity.principals)
 const tokensApi = computed(() => client.value.identity.principalTokens(props.name))
 
 const isMachine = computed(() => props.kind === 'MACHINE')
+// Removing a principal needs the users area, the same check the server makes on the delete.
+const canRemove = computed(() => can(ADMIN_NODES.users))
 // The second factors of a user are shown to an instance administrator only, and only for a user.
 const factorsApi = computed(() => client.value.identity.principals.factors(props.name))
 const canSeeFactors = computed(() => viewerIsAdmin?.value === true)
@@ -231,6 +234,7 @@ const rows = computed(() => {
             <PrincipalActionsMenu
               :principal="detail"
               :instance-admin="admin"
+              :can-remove="canRemove"
               :api="api"
               @changed="changed()"
               @deleted="emit('deleted', detail)"
