@@ -64,4 +64,25 @@ internal class PluginUiModelShapeTest {
     fun `should keep the constructor of the status block`() {
         assertThat(parameterTypesOf(PluginUiBlock.Status::class.java)).describedAs("parameters").containsExactly("String", "int")
     }
+
+    @Test
+    fun `should keep the six argument constructor of the page for plugins compiled earlier`() {
+        // when: a page is built with exactly the six positional arguments an earlier plugin passes
+        val page = PluginUiPage("status", "Status", null, "System", "maintenance", listOf(PluginUiBlock.Text("Hello")))
+
+        // then: the page is built, and it has no motion, which the dashboard reads as route
+        assertThat(page.id).describedAs("id").isEqualTo("status")
+        assertThat(page.motion).describedAs("motion").isNull()
+    }
+
+    @Test
+    fun `should keep the six parameter constructor descriptor of the page`() {
+        // when: the constructor the earlier plugins were linked against is looked up by its parameter types
+        val constructor = PluginUiPage::class.java.getConstructor(
+            String::class.java, String::class.java, String::class.java, String::class.java, String::class.java, List::class.java,
+        )
+
+        // then: the constructor exists
+        assertThat(constructor).describedAs("constructor").isNotNull()
+    }
 }
