@@ -17,6 +17,11 @@
 // @vitest-environment jsdom
 
 import MdBadge from '../../md/MdBadge.vue'
+import MdAlert from '../../md/MdAlert.vue'
+import MdList from '../../md/MdList.vue'
+import MdListItem from '../../md/MdListItem.vue'
+import MdListbox from '../../md/MdListbox.vue'
+import type { Component } from 'vue'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import NodeEditor from './NodeEditor.vue'
@@ -279,7 +284,7 @@ describe('NodeEditor', () => {
       await type('releases')
 
       const listbox = wrapper.find('[role="listbox"]')
-      expect(listbox.attributes('data-ingot-component'), 'the list is the shared MdListbox').toBe('md-listbox')
+      expect(wrapper.findComponent(MdListbox as Component).find('[role="listbox"]').element, 'the list is the shared MdListbox').toBe(listbox.element)
       expect(listbox.classes(), 'the list sits in the menu layer').toContain('z-md-menu')
       expect(listbox.classes(), 'no z-index literal is left').not.toContain('z-20')
     })
@@ -751,10 +756,10 @@ describe('NodeEditor', () => {
       mountEditor({ inherited: INHERITED() })
 
       const rows = wrapper.findAll('[data-test="inherited-row"]')
-      expect(rows.map(row => row.attributes('data-ingot-component')), 'each inherited node is an md-list-item')
-        .toEqual(INHERITED().map(() => 'md-list-item'))
+      const items = wrapper.findAllComponents(MdListItem as Component).map(item => item.element as Element)
+      expect(rows.every(row => items.includes(row.element)), 'each inherited node is an md-list-item').toBe(true)
       const list = rows[0].element.parentElement
-      expect(list?.dataset.ingotComponent, 'the rows sit in an md-list').toBe('md-list')
+      expect(wrapper.findAllComponents(MdList as Component).map(component => component.element as Element), 'the rows sit in an md-list').toContain(list)
       expect(list?.dataset.divided, 'the list draws the rule between the rows').toBe('true')
     })
 
@@ -819,7 +824,7 @@ describe('NodeEditor', () => {
       mountEditor({ inherited: INHERITED(), inheritedWarnings: ['Could not read the nodes of team staff: Boom'] })
 
       const notice = wrapper.find('[data-test="inherited-warning"]')
-      expect(notice.attributes('data-ingot-component'), 'the warning is an MdAlert').toBe('md-alert')
+      expect(notice.element, 'the warning is an MdAlert').toBe(wrapper.findComponent(MdAlert as Component).element)
       expect(notice.attributes('data-tone'), 'an unreadable team is a warning, not an error').toBe('warning')
       expect(notice.attributes('role'), 'a notice that stays on the page is not announced as an alert').toBe('status')
     })

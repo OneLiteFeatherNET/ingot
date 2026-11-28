@@ -20,6 +20,8 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { VueFinalModal } from 'vue-final-modal'
 import { siGithub } from 'simple-icons'
 import LoginModal from './LoginModal.vue'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 import { openLogin } from '../../store/login'
 import { useSession } from '../../store/session'
 import { resetClock, setClock } from '../../helpers/clock'
@@ -457,10 +459,10 @@ describe('LoginModal', () => {
 
       await openDialog()
 
-      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      const alert = dialog().querySelector('[role="alert"]')
       expect(alert?.textContent?.trim(), 'the failed load is explained').toContain('Sign in options could not be loaded')
       expect(alert?.getAttribute('data-tone'), 'the failed load is drawn with the error tone').toBe('error')
-      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+      expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
     })
 
     it('shows no password form when there is no local provider', async () => {
@@ -871,9 +873,9 @@ describe('LoginModal', () => {
 
       await submit()
 
-      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      const alert = dialog().querySelector('[role="alert"]')
       expect(alert?.getAttribute('data-tone'), 'the refused setup is drawn with the error tone').toBe('error')
-      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+      expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
       expect(alert?.getAttribute('role'), 'the refusal is announced once, on the alert root').toBe('alert')
     })
   })
@@ -986,9 +988,9 @@ describe('LoginModal', () => {
 
       await submit()
 
-      const alert = dialog().querySelector('[data-ingot-component="md-alert"]')
+      const alert = dialog().querySelector('[role="alert"]')
       expect(alert?.getAttribute('data-tone'), 'the refused code is drawn with the error tone').toBe('error')
-      expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+      expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
       expect(alert?.getAttribute('role'), 'the error is announced once, on the alert root').toBe('alert')
     })
 

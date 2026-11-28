@@ -17,6 +17,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import SsoProviderDialog from './SsoProviderDialog.vue'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 import { SECRET_PLACEHOLDER, type OidcProvider } from './loginSettings'
 
 const KEYCLOAK: OidcProvider = {
@@ -66,10 +68,10 @@ describe('SsoProviderDialog refused save', () => {
     })
     await flushPromises()
 
-    const alert = document.querySelector('[data-ingot-component="md-alert"]')
+    const alert = document.querySelector('[role="alert"]')
     expect(alert?.textContent?.trim(), 'the refusal is shown').toContain('Issuer is unreachable')
     expect(alert?.getAttribute('data-tone'), 'the refused save is drawn with the error tone').toBe('error')
-    expect(alert?.getAttribute('data-ingot-state'), 'the error alert carries the error state').toBe('error')
+    expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
     expect(alert?.getAttribute('role'), 'the refusal is announced once, on the alert root').toBe('alert')
   })
 })
