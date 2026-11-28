@@ -42,7 +42,7 @@ export type RepositoryScope = {
 }
 
 export type AccessView = {
-  status: 'loading' | 'ready' | 'unavailable'
+  status: 'loading' | 'ready' | 'unavailable' | 'error'
   instanceAdmin: boolean
   teams: { name: string; parents: string[] }[]
   permissions: { allowed: PermissionLine[]; denied: PermissionLine[] }
@@ -148,11 +148,11 @@ const EMPTY: Omit<AccessView, 'status'> = {
 }
 
 /*
- * The page's view of the summary. `loading` and `unavailable` carry no rights at all: the page shows
- * its state line and nothing else is drawn from a summary that has not arrived.
+ * The page's view of the summary. `loading`, `unavailable` (an older server answered 404) and `error` (any other
+ * failure) carry no rights at all: the page shows its state and nothing else is drawn from a summary that has not arrived.
  */
-export const accessView = (summary: OwnAccessSummary | 'loading' | 'unavailable'): AccessView => {
-  if (summary === 'loading' || summary === 'unavailable') {
+export const accessView = (summary: OwnAccessSummary | 'loading' | 'unavailable' | 'error'): AccessView => {
+  if (typeof summary === 'string') {
     return { ...EMPTY, status: summary }
   }
 
