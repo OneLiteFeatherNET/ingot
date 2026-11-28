@@ -13,10 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The order of one run (design D6): the node check of a reference run, install, readiness, archive, apply, completion,
-// record and uninstall. Every effect goes through an injected port, and every wait takes its deadline from an injected
-// clock, so the order and the failure paths are unit tested without a cluster and without a sleep.
+// The order of one run (design D6): the memory check of the deploy cap, the node check of a reference run, install,
+// readiness, archive, apply, completion, record and uninstall. Every effect goes through an injected port, and every wait
+// takes its deadline from an injected clock, so the order and the failure paths are unit tested without a cluster and
+// without a sleep.
 
+import { checkDeployCap } from '../lib/body-cap.ts';
 import { assertLoadNamespace, type Topology } from '../lib/config.ts';
 import { checkReferenceNodes } from './nodes.ts';
 
@@ -48,6 +50,8 @@ export interface StepPlan {
   readonly namespace: string;
   readonly topology: Topology;
   readonly reference: boolean;
+  /** The cap of the 200 MB deploy and the memory it must fit, checked before anything else (design D10). */
+  readonly deployCap: { readonly cap: number; readonly memoryLimit: string; readonly headroom: string };
   readonly readyTimeoutMs: number;
   readonly completionTimeoutMs: number;
   readonly pollMs: number;
@@ -55,6 +59,7 @@ export interface StepPlan {
 
 export async function runSteps(ports: RunnerPorts, clock: Clock, plan: StepPlan): Promise<void> {
   assertLoadNamespace(plan.namespace);
+  checkDeployCap(plan.deployCap.cap, plan.deployCap.memoryLimit, plan.deployCap.headroom);
   if (plan.reference) {
     checkReferenceNodes({ reference: true, topology: plan.topology, found: await ports.labelledNodes() });
   }

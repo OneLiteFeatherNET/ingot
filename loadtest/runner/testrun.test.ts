@@ -15,7 +15,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { K6_IMAGE, LOADTEST_NODE_LABEL, LOAD_NAMESPACE } from '../lib/config.ts';
+import { K6_GENERATOR_MEMORY_LIMIT, K6_IMAGE, LOADTEST_NODE_LABEL, LOAD_NAMESPACE } from '../lib/config.ts';
 import { buildTestRun, type TestRunInput } from './testrun.ts';
 
 const input: TestRunInput = {
@@ -126,4 +126,13 @@ test('the test run refuses a namespace other than the load test namespace', () =
 
 test('the test run is kept after it ends, so the runner reads its stage and the uninstall removes it', () => {
   assert.equal('cleanup' in buildTestRun(input).spec, false);
+});
+
+test('the load generator requests and is limited to the generator memory limit', () => {
+  const resources = buildTestRun(input).spec.runner.resources;
+
+  assert.deepEqual(resources, {
+    requests: { memory: K6_GENERATOR_MEMORY_LIMIT },
+    limits: { memory: K6_GENERATOR_MEMORY_LIMIT },
+  });
 });
