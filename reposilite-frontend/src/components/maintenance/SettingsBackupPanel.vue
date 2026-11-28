@@ -276,7 +276,6 @@ const discard = () => store.discardChanges()
     <MdAlert
       v-if="loadError"
       tone="error"
-      data-ingot-state="error"
     >
       {{ loadError }}
     </MdAlert>

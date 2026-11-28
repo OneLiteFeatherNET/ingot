@@ -158,7 +158,6 @@ const submit = async () => {
           <MdAlert
             v-if="failure"
             tone="error"
-            data-ingot-state="error"
           >
             {{ failure }}
           </MdAlert>

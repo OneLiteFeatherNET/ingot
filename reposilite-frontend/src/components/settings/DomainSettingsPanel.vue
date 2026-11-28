@@ -122,7 +122,6 @@ const discardAll = () => {
     <MdAlert
       v-else-if="store.loadError.value"
       tone="error"
-      data-ingot-state="error"
     >
       {{ store.loadError.value }}
     </MdAlert>

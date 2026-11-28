@@ -269,7 +269,6 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
       <MdAlert
         v-if="loadFailure"
         tone="error"
-        data-ingot-state="error"
       >
         {{ loadFailure }}
       </MdAlert>
@@ -337,7 +336,6 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
             <MdAlert
               v-if="editFailure"
               tone="error"
-              data-ingot-state="error"
             >
               {{ editFailure }}
             </MdAlert>
@@ -371,7 +369,6 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
             <MdAlert
               v-if="editFailure"
               tone="error"
-              data-ingot-state="error"
             >
               {{ editFailure }}
             </MdAlert>
@@ -448,7 +445,6 @@ const emptyList = computed(() => loaded.value && loadFailure.value === null && f
       <MdAlert
         v-if="enrolFailure"
         tone="error"
-        data-ingot-state="error"
       >
         {{ enrolFailure }}
       </MdAlert>
