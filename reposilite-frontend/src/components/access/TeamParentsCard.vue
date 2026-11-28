@@ -20,6 +20,7 @@ import type { AxiosError } from 'axios'
 import { useCombobox } from '../../helpers/useCombobox'
 import { createSuccessToast, errorMessage } from '../../helpers/toast'
 import { useSession } from '../../store/session'
+import MdAlert from '../md/MdAlert.vue'
 import MdButton from '../md/MdButton.vue'
 import MdCard from '../md/MdCard.vue'
 import MdListbox from '../md/MdListbox.vue'
@@ -332,22 +333,25 @@ const save = async () => {
           </MdButton>
         </div>
 
-        <div
+        <MdAlert
           v-if="serverError"
-          role="alert"
-          class="flex flex-wrap items-center gap-3"
+          tone="error"
           data-test="parents-error"
         >
-          <span class="md-body-medium text-error">{{ serverError }}</span>
-          <MdButton
+          {{ serverError }}
+          <template
             v-if="stale"
-            variant="text"
-            data-test="parents-reload"
-            @click="load()"
+            #action
           >
-            Reload
-          </MdButton>
-        </div>
+            <MdButton
+              variant="text"
+              data-test="parents-reload"
+              @click="load()"
+            >
+              Reload
+            </MdButton>
+          </template>
+        </MdAlert>
 
         <div class="flex justify-end">
           <MdButton

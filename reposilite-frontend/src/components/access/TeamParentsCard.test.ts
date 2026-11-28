@@ -17,10 +17,11 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
-import { ref, type Ref } from 'vue'
+import { ref, type Component, type Ref } from 'vue'
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createErrorToast } from '../../helpers/toast'
 import TeamParentsCard from './TeamParentsCard.vue'
+import MdAlert from '../md/MdAlert.vue'
 import { answer, failure } from './teamTestKit'
 
 /*
@@ -59,6 +60,7 @@ describe('TeamParentsCard', () => {
   const options = () => wrapper.findAll('[role="option"]').map(option => option.text())
   const save = () => wrapper.find('[data-test="save-parents"]')
   const error = () => wrapper.find('[data-test="parents-error"]')
+  const errorAlert = () => wrapper.find('[data-test="parents-error"][role="alert"]')
 
   const type = async (text: string) => {
     await input().trigger('focus')
@@ -454,6 +456,21 @@ describe('TeamParentsCard', () => {
       await wrapper.find('button[aria-label="Remove staff"]').trigger('click')
 
       expect(error().exists()).toBe(false)
+    })
+
+    it('draws the refused save through MdAlert in the error state', async () => {
+      teams.setParents.mockRejectedValue(failure(409, 'Adding staff as a parent of ops would create a cycle'))
+      await mountCard()
+      await type('staff')
+      await press('Enter')
+
+      await save().trigger('click')
+      await flushPromises()
+
+      expect(errorAlert().exists(), 'the refusal is an MdAlert').toBe(true)
+      expect(errorAlert().attributes('data-tone'), 'the refused save is drawn with the error tone').toBe('error')
+      expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
+      expect(errorAlert().attributes('role'), 'the refusal is announced once, on the alert root').toBe('alert')
     })
 
     it('offers a reload when the parents were changed by somebody else', async () => {

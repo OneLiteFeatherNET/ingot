@@ -16,6 +16,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import StepUpDialog from './StepUpDialog.vue'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 
 // The dialog is a view of the session's step-up state. The session is replaced by a double whose
 // refs the test sets, so the dialog is tested without a server.
@@ -94,6 +96,16 @@ describe('StepUpDialog', () => {
     await mountDialog()
 
     expect(dialog()?.querySelector('[role="alert"]')?.textContent, 'the reason of the refusal is shown').toContain('Invalid code')
+  })
+
+  it('draws the refusal through MdAlert in the error state', async () => {
+    session.stepUp.value = { methods: ['AUTHENTICATOR'], message: 'Invalid code', busy: false }
+    await mountDialog()
+
+    const alert = dialog()?.querySelector('[role="alert"]')
+    expect(alert?.getAttribute('data-tone'), 'the refusal is drawn with the error tone').toBe('error')
+    expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
+    expect(alert?.getAttribute('role'), 'the refusal is announced once, on the alert root').toBe('alert')
   })
 
   it('sends the typed code to the session when confirmed', async () => {

@@ -16,6 +16,7 @@
 
 <script setup lang="ts">
 import { ref, type PropType } from 'vue'
+import MdAlert from '../../md/MdAlert.vue'
 import MdBadge from '../../md/MdBadge.vue'
 import MdDisclosure from '../../md/MdDisclosure.vue'
 import MdList from '../../md/MdList.vue'
@@ -63,15 +64,14 @@ const open = ref(true)
         <p class="md-body-medium text-on-surface-variant">
           These nodes come from teams and cannot be changed here. A direct node that matches the same permission decides first.
         </p>
-        <p
+        <MdAlert
           v-for="warning in warnings"
           :key="warning"
-          role="alert"
-          class="md-body-medium text-warning"
+          tone="warning"
           data-test="inherited-warning"
         >
           {{ warning }}
-        </p>
+        </MdAlert>
         <div
           v-if="inherited.length > 0"
           class="rounded-corner-medium border border-outline-variant"
