@@ -49,7 +49,7 @@ const percent = computed(() => {
   >
     <div
       v-if="indeterminate"
-      class="absolute inset-y-0 left-0 w-2/5 rounded-corner-full bg-primary animate-md-linear-slide motion-reduce:animate-md-linear-slide-reduced"
+      class="absolute inset-y-0 left-0 w-2/5 rounded-corner-full bg-primary motion-safe:animate-md-linear-slide"
     />
     <div
       v-else
