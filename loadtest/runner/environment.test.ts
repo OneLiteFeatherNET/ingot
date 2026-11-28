@@ -15,7 +15,14 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { remoteWriteUrl, runnerEnvironment, scriptVariables, type RunIdentity, type RunTargets } from './environment.ts';
+import {
+  remoteWriteUrl,
+  runnerEnvironment,
+  scriptVariables,
+  type RunEnvironment,
+  type RunIdentity,
+  type RunTargets,
+} from './environment.ts';
 
 const run: RunIdentity = {
   testId: 'lt-abc123',
@@ -129,4 +136,35 @@ test('the profile inputs are read from the runner environment, and only those', 
     scriptVariables({ LOADTEST_CEILING: '300', LOADTEST_RATE: '', HOME: '/home/someone', LOADTEST_ABORT_ON_FAIL: 'false' }),
     { LOADTEST_CEILING: '300', LOADTEST_ABORT_ON_FAIL: 'false' },
   );
+});
+
+function tagsOf(environment: RunEnvironment): string[] {
+  return environment.arguments.flatMap((argument, index) => (argument === '--tag' ? [environment.arguments[index + 1] ?? ''] : []));
+}
+
+test('the runner environment tags every sample with the pod size of the run when the run has one', () => {
+  const tags = tagsOf(runnerEnvironment({ ...run, size: 'M' }, targets));
+
+  assert.deepEqual(tags, [
+    'testid=lt-abc123',
+    'topology=ha',
+    'scenario=resolve',
+    'profile=plateau',
+    'ingot_version=2.0.0',
+    'size=M',
+  ]);
+});
+
+test('the runner environment omits the size tag when the run has no pod size', () => {
+  const tags = tagsOf(runnerEnvironment(run, targets));
+
+  assert.equal(
+    tags.some((tag) => tag.startsWith('size=')),
+    false,
+    'a run on the chart default resources must not carry a size',
+  );
+});
+
+test('the runner environment refuses a pod size that is not a tag value and names the tag', () => {
+  assert.throws(() => runnerEnvironment({ ...run, size: 'M L' }, targets), /size/);
 });

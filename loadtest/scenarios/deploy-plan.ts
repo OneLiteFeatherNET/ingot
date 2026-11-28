@@ -29,6 +29,14 @@ export const DEPLOY_P95_MS = Math.max(...DEPLOY_SIZES.map((size) => thresholdFor
 export const DEPLOY_EXPECTED_STATUSES: readonly number[] = [200];
 
 /**
+ * The tags of one deploy request. The artifact size has its own key: `size` is the pod size of the run, which the runner
+ * tags every sample with, and a request tag of the same key would replace it on the deploy samples.
+ */
+export function deployRequestTags(size: ArtifactSize): Record<string, string> {
+  return { scenario: 'deploy', artifact_size: size };
+}
+
+/**
  * The path of one deploy. The sequence number must be unique within a run, so that concurrent deploys never write the
  * same file and a release repository never refuses a redeploy.
  */

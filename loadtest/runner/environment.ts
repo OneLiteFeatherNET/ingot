@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 // The k6 environment of one run: the remote write output with native histograms, and the tags of design D8 on every
-// sample. Only the values are checked here; no k6 runtime and no cluster is needed to build them.
+// sample, with the pod size of the run when it has one. Only the values are checked here; no k6 runtime and no cluster is needed to build them.
 
 export interface RunIdentity {
   /** Generated per run, a lower case DNS label such as `lt-3k9x2a`. */
@@ -24,6 +24,8 @@ export interface RunIdentity {
   readonly scenario: string;
   /** The image tag the runner installed. */
   readonly ingotVersion: string;
+  /** The reference pod size of the run, such as M. Absent when the run keeps the chart default resources. */
+  readonly size?: string;
 }
 
 /** Where the run sends its samples and its requests. */
@@ -94,6 +96,7 @@ export function runnerEnvironment(run: RunIdentity, targets: RunTargets): RunEnv
     ['scenario', run.scenario],
     ['profile', run.profile],
     ['ingot_version', run.ingotVersion],
+    ...(run.size === undefined ? [] : [['size', run.size] as [string, string]]),
   ];
   const tagArguments = tags.flatMap(([name, value]) => {
     if (!TAG_VALUE.test(value)) {
