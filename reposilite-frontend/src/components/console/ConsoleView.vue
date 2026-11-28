@@ -121,11 +121,11 @@ const setupConnection = () => {
   onOpen.value = () => {
     if (hasLines.value) addSeparator('Reconnected')
   }
-  onMessage.value = (message, level) => {
+  onMessage.value = (message, level, node) => {
     // Decided before the line lands: the scroll event for the new line has not fired yet, so
     // the flag still says where the reader was.
     const following = atBottom.value
-    logMessage(message, level)
+    logMessage(message, level, node)
     nextTick(() => {
       if (following) scrollToEnd()
     })
@@ -342,6 +342,10 @@ const SEND_ICON = 'M120-160v-640l760 320-760 320Zm80-120 474-200-474-200v140l240
               v-else
               class="whitespace-pre"
             >
+              <span
+                v-if="entry.node"
+                class="mr-2 md-label-small text-on-surface-variant"
+              >{{ entry.node }}</span>
               <span
                 v-for="(segment, index) in entry.segments"
                 :key="index"

@@ -553,6 +553,57 @@ describe('ConsoleView', () => {
     })
   })
 
+  describe('replica of a line', () => {
+    const lineContaining = (view: VueWrapper, text: string) =>
+      view.findAll('#console p').find(line => line.text().includes(text))!
+
+    it('shows the node of a line that another replica wrote', async () => {
+      await mountView()
+      const stream = streamAt(0)
+      stream.onopen()
+      stream.socket.receive({ type: 'log', seq: 1, node: 'ingot-1', level: 'ERROR', text: 'disk almost full', dropped: 0 })
+      await flushPromises()
+
+      expect(lineContaining(wrapper, 'disk almost full').text(), 'the line names the replica that logged it').toContain('ingot-1')
+    })
+
+    it('shows no node on a line from the node the dashboard is connected to', async () => {
+      await mountView()
+      const stream = streamAt(0)
+      stream.onopen()
+      emitLine(stream, 'local line')
+      await flushPromises()
+
+      expect(lineContaining(wrapper, 'local line').text(), 'the connected node is not repeated on every line').not.toContain('node-a')
+    })
+
+    it('shows no node label on a line without a node', async () => {
+      await mountView()
+      const stream = streamAt(0)
+      stream.onopen()
+      stream.socket.receive({ type: 'log', seq: 1, level: 'INFO', text: 'bare line', dropped: 0 })
+      await flushPromises()
+
+      expect(lineContaining(wrapper, 'bare line').text(), 'a line without a node is shown as it is').toBe('bare line')
+    })
+
+    it('measures the other replicas against the node that answered the last result', async () => {
+      await mountView()
+      const socket = FakeWebSocket.instances[0]
+      socket.receive({ type: 'welcome', protocol: 1, boot: 'boot-1', node: 'node-a', seq: 0, replay: null })
+      await flushPromises()
+      await sendCommand(wrapper, 'status')
+      const id = socket.frames().at(-1)!.id
+      socket.receive({ type: 'result', id, status: 'OK', exitCode: 0, data: null, node: 'ingot-1', confirmed: false, output: [] })
+      socket.receive({ type: 'log', seq: 1, node: 'ingot-1', level: 'INFO', text: 'answered here', dropped: 0 })
+      socket.receive({ type: 'log', seq: 2, node: 'node-a', level: 'INFO', text: 'now elsewhere', dropped: 0 })
+      await flushPromises()
+
+      expect(lineContaining(wrapper, 'answered here').text(), 'the replica that answered the last result is not named').not.toContain('ingot-1')
+      expect(lineContaining(wrapper, 'now elsewhere').text(), 'a line from the other node names it').toContain('node-a')
+    })
+  })
+
   describe('empty output', () => {
     it('says the first line is awaited while nothing has been printed', async () => {
       await mountView()
