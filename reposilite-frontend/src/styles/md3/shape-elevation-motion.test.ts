@@ -147,7 +147,6 @@ describe('duration utilities', () => {
 describe('animation tokens', () => {
   it.each([
     ['--animate-md-linear-slide', 'md-linear-slide 1.6s var(--md-sys-motion-easing-standard) infinite'],
-    ['--animate-md-linear-slide-reduced', 'md-linear-slide 4s var(--md-sys-motion-easing-standard) infinite'],
     ['--animate-md-snackbar-enter', 'md-snackbar-enter var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard) both'],
     ['--animate-md-snackbar-leave', 'md-snackbar-leave var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard) both'],
     ['--animate-md-node-highlight', 'md-node-highlight var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard) both'],

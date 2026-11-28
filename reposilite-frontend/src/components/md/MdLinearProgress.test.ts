@@ -64,11 +64,15 @@ describe('MdLinearProgress', () => {
     expect(bar.className, 'the slide comes from the animate-md-linear-slide utility').toContain('animate-md-linear-slide')
   })
 
-  it('gives the reduced-motion variant the slower token under motion-reduce', () => {
+  it('does not slide the indeterminate bar when the visitor prefers reduced motion', () => {
     const wrapper = mount(MdLinearProgress, { props: { indeterminate: true } })
     const bar = (wrapper.element as HTMLElement).firstElementChild as HTMLElement
+    const classes = bar.className.split(/\s+/)
 
-    expect(bar.className, 'reduced motion switches to the slower token').toContain('motion-reduce:animate-md-linear-slide-reduced')
+    expect(classes, 'the slide is gated behind motion-safe, as the skeleton is').toContain('motion-safe:animate-md-linear-slide')
+    expect(classes, 'no slide applies unconditionally, so reduced motion leaves the bar still').not.toContain('animate-md-linear-slide')
+    expect(classes, 'no reduced-motion variant that still translates').not.toContain('motion-reduce:animate-md-linear-slide-reduced')
+    expect(wrapper.attributes('role'), 'the bar still announces itself as a progressbar').toBe('progressbar')
   })
 
   it('draws no animation on a determinate bar', () => {
