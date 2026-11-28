@@ -842,9 +842,45 @@ describe('SearchView keyboard', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="open-filters"]').attributes('aria-expanded')).toBe('true')
 
-    await press(wrapper.find('[data-test="filter-panel"]'), 'Escape')
+    await press(wrapper.find('[data-ingot-component="md-side-sheet"]'), 'Escape')
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  })
+
+  it('draws the filter sheet with the shared side sheet', async () => {
+    await mountAt('/search')
+
+    await wrapper.find('[data-test="open-filters"]').trigger('click')
+
+    const sheet = wrapper.find('[data-ingot-component="md-side-sheet"]')
+    expect(sheet.exists(), 'the filters open in MdSideSheet, not in a view-drawn overlay').toBe(true)
+    expect(sheet.find('[data-test="filter-panel"]').exists(), 'the filter contents sit inside the sheet').toBe(true)
+    expect(sheet.find('[data-test="show-results"]').exists(), 'the sheet keeps its Show results action').toBe(true)
+  })
+
+  it('names the filter sheet by its Filters heading', async () => {
+    await mountAt('/search')
+
+    await wrapper.find('[data-test="open-filters"]').trigger('click')
+
+    const sheet = wrapper.find('[data-ingot-component="md-side-sheet"]')
+    const labelId = sheet.attributes('aria-labelledby')
+    expect(labelId, 'the sheet is labelled by an id').toBeTruthy()
+    expect(sheet.element.querySelector(`#${labelId}`)?.textContent?.trim()).toBe('Filters')
+  })
+
+  it('returns focus to the Filters trigger when the sheet closes on Escape', async () => {
+    await mountAt('/search')
+    const trigger = wrapper.find<HTMLElement>('[data-test="open-filters"]')
+
+    trigger.element.focus()
+    await trigger.trigger('click')
+    await flushPromises()
+    await press(wrapper.find('[data-ingot-component="md-side-sheet"]'), 'Escape')
+    await flushPromises()
+
+    expect(wrapper.find('[data-ingot-component="md-side-sheet"]').exists()).toBe(false)
+    expect(document.activeElement, 'focus goes back to the button that opened the sheet').toBe(trigger.element)
   })
 })
 

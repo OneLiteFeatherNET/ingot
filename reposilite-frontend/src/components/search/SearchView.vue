@@ -26,6 +26,7 @@ import MdSkeleton from '../md/MdSkeleton.vue'
 import MdStatePanel from '../md/MdStatePanel.vue'
 import MdPage from '../md/MdPage.vue'
 import MdSelect from '../md/MdSelect.vue'
+import MdSideSheet from '../md/MdSideSheet.vue'
 import SearchBar from './SearchBar.vue'
 import SearchFilters from './SearchFilters.vue'
 import SearchResultRow from './SearchResultRow.vue'
@@ -342,38 +343,34 @@ const toggleRow = (item: SearchItem) => {
         </p>
 
         <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 large:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] large:items-start">
-          <!-- Below 1024px the filters are a modal sheet; from there on they are a column beside the results. -->
+          <!-- Below 1024px the filters are the Filters side sheet; from there on they are a column beside the results. -->
           <div
-            :class="sheetOpen ? 'fixed inset-0 z-40 flex flex-col bg-surface large:static large:z-auto large:bg-transparent' : 'hidden large:block'"
-            :role="sheetOpen ? 'dialog' : undefined"
-            :aria-modal="sheetOpen ? 'true' : undefined"
+            v-if="!sheetOpen"
+            class="hidden large:block"
             :aria-labelledby="filtersTitleId"
             data-test="filter-panel"
-            @keydown.esc="toggleSheet(false)"
           >
-            <div class="flex items-center justify-between px-4 pt-4 large:hidden">
-              <h2
-                :id="filtersTitleId"
-                class="md-title-large text-on-surface"
-              >
-                Filters
-              </h2>
-              <MdButton
-                variant="text"
-                data-test="close-filters"
-                @click="toggleSheet(false)"
-              >
-                Close
-              </MdButton>
-            </div>
             <h2
-              v-if="!sheetOpen"
               :id="filtersTitleId"
               class="sr-only"
             >
               Filters
             </h2>
-            <div class="flex-1 overflow-y-auto p-4 large:overflow-visible large:p-0">
+            <SearchFilters
+              :query="query"
+              :facets="facets"
+              :attributes="attributeFacets"
+              :attribute-labels="facetable"
+              @change="changeFilter"
+              @reset="reset"
+            />
+          </div>
+
+          <MdSideSheet
+            v-model:open="sheetOpen"
+            title="Filters"
+          >
+            <div data-test="filter-panel">
               <SearchFilters
                 :query="query"
                 :facets="facets"
@@ -383,16 +380,15 @@ const toggleRow = (item: SearchItem) => {
                 @reset="reset"
               />
             </div>
-            <div class="p-4 large:hidden">
-              <MdButton
-                variant="filled"
-                class="w-full"
-                @click="toggleSheet(false)"
-              >
-                Show results
-              </MdButton>
-            </div>
-          </div>
+            <MdButton
+              variant="filled"
+              class="w-full"
+              data-test="show-results"
+              @click="toggleSheet(false)"
+            >
+              Show results
+            </MdButton>
+          </MdSideSheet>
 
           <section
             aria-labelledby="search-results-title"
