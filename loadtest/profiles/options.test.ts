@@ -124,7 +124,9 @@ test('the 200 MB executor takes the cap given in LOADTEST_DEPLOY_CAP', () => {
     150,
   );
 
-  assert.equal(options.scenarios?.['deploy-200mb']?.maxVUs, 4);
+  const large = options.scenarios?.['deploy-200mb'];
+  assert.ok(large?.executor === 'constant-arrival-rate');
+  assert.equal(large.maxVUs, 4);
 });
 
 test('a LOADTEST_DEPLOY_CAP over the memory rule is refused, and the refusal names the cap and the limit', () => {

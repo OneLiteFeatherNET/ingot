@@ -21,6 +21,9 @@ import type { ArtifactSize } from '../lib/artifacts.ts';
 import { thresholdFor } from '../lib/thresholds.ts';
 
 export const DEPLOY_SIZES: readonly ArtifactSize[] = ['1KB', '1MB', '50MB', '200MB'];
+/** The sizes the default executor cycles through. The 200 MB size runs in its own executor (profiles/options.ts). */
+export const DEPLOY_SMALL_SIZES: readonly ArtifactSize[] = ['1KB', '1MB', '50MB'];
+export const DEPLOY_LARGE_SIZE: ArtifactSize = '200MB';
 
 /** The seed of a size's artifact: its one-based position in DEPLOY_SIZES, so the bytes of a size never change. */
 export function deploySeed(size: ArtifactSize): number {

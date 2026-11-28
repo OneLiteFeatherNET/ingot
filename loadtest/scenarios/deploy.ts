@@ -24,8 +24,9 @@ import { statusIs } from '../lib/checks.ts';
 import { profileOptions } from '../profiles/options.ts';
 import {
   DEPLOY_EXPECTED_STATUSES,
+  DEPLOY_LARGE_SIZE,
   DEPLOY_P95_MS,
-  DEPLOY_SIZES,
+  DEPLOY_SMALL_SIZES,
   deployPath,
   deploySeed,
   sendGeneratedBody,
@@ -33,6 +34,8 @@ import {
 
 /** The executor of the profile the runner chose, with the p95 limit of this scenario. */
 export const options = profileOptions(__ENV, 'deploy', DEPLOY_P95_MS);
+
+const LARGE_SEQUENCE_OFFSET = 1_000_000_000;
 
 /** The pass rule of every plateau step, run by the verdict scenarios the plateau profile adds. */
 export { stepVerdict } from '../profiles/step-verdict-k6.ts';
@@ -55,7 +58,12 @@ export function deployIteration(sequence: number, size: ArtifactSize): void {
 }
 
 export default function (): void {
-  const size = DEPLOY_SIZES[__ITER % DEPLOY_SIZES.length] ?? '1KB';
+  const size = DEPLOY_SMALL_SIZES[__ITER % DEPLOY_SMALL_SIZES.length] ?? '1KB';
   // The sequence is unique across VUs and iterations, so no two deploys of a run share a path.
   deployIteration(__VU * 1_000_000 + __ITER, size);
+}
+
+/** The 200 MB executor of profiles/options.ts runs this. Its sequences start above the default's, so no path repeats. */
+export function largeDeploy(): void {
+  deployIteration(LARGE_SEQUENCE_OFFSET + __VU * 1_000_000 + __ITER, DEPLOY_LARGE_SIZE);
 }
