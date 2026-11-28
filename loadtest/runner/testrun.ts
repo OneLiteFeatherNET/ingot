@@ -18,6 +18,7 @@
 
 import {
   INGOT_RELEASE,
+  K6_GENERATOR_MEMORY_LIMIT,
   K6_IMAGE,
   LOADTEST_NODE_LABEL,
   assertLoadNamespace,
@@ -53,6 +54,10 @@ export interface TestRunManifest {
     readonly arguments: string;
     readonly runner: {
       readonly image: string;
+      readonly resources: {
+        readonly requests: { readonly memory: string };
+        readonly limits: { readonly memory: string };
+      };
       readonly env: readonly RunnerVariable[];
       readonly nodeSelector?: Readonly<Record<string, string>>;
       readonly tolerations?: readonly { readonly key: string; readonly operator: 'Exists'; readonly effect: 'NoSchedule' }[];
@@ -91,6 +96,11 @@ export function buildTestRun(input: TestRunInput): TestRunManifest {
       arguments: environment.arguments.join(' '),
       runner: {
         image: K6_IMAGE,
+        // Requests equal limits, so the pod is guaranteed the memory the bodies of its deploys are capped by (design D10).
+        resources: {
+          requests: { memory: K6_GENERATOR_MEMORY_LIMIT },
+          limits: { memory: K6_GENERATOR_MEMORY_LIMIT },
+        },
         env: [...environment.variables, credential('LOADTEST_USER'), credential('LOADTEST_PASSWORD')],
         ...placement,
         affinity: {
