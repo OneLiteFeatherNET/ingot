@@ -17,6 +17,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import AdjustmentsModal from './AdjustmentsModal.vue'
+import MdDialog from '../md/MdDialog.vue'
+import type { Component } from 'vue'
 
 let wrapper: VueWrapper | undefined
 
@@ -27,8 +29,7 @@ const openModal = async () => {
   await flushPromises()
 }
 
-// The shared frame (MdDialog) marks its shell with this attribute and gives the modal root the dialog role.
-const frame = () => document.querySelector<HTMLElement>('[data-ingot-component="dialog-shell"]')
+// The shared frame (MdDialog) gives the modal root the dialog role.
 const dialog = () => document.querySelector<HTMLElement>('[role="dialog"]')
 
 describe('AdjustmentsModal', () => {
@@ -41,7 +42,7 @@ describe('AdjustmentsModal', () => {
   it('is drawn by the shared dialog frame, named by its heading', async () => {
     await openModal()
 
-    expect(frame(), 'the dialog is drawn by MdDialog').not.toBeNull()
+    expect(wrapper!.findComponent(MdDialog as Component).exists(), 'the dialog is drawn by MdDialog').toBe(true)
     const name = document.getElementById(dialog()?.getAttribute('aria-labelledby') ?? '')
     expect(name?.textContent?.trim(), 'the accessible name is the heading').toBe('File browser adjustments')
   })
@@ -49,9 +50,9 @@ describe('AdjustmentsModal', () => {
   it('closes on Escape', async () => {
     await openModal()
 
-    frame()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
 
-    expect(frame(), 'Escape closes the dialog').toBeNull()
+    expect(dialog()?.textContent?.trim(), 'Escape closes the dialog, which leaves no content in the root').toBe('')
   })
 })

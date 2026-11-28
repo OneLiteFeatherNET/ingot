@@ -17,6 +17,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import DeleteEntryModal from './DeleteEntryModal.vue'
+import MdDialog from '../md/MdDialog.vue'
+import type { Component } from 'vue'
 
 // Records every delete request the modal sends, so each test can inspect its own.
 const { deleteRequests } = vi.hoisted(() => ({ deleteRequests: [] as string[] }))
@@ -74,7 +76,7 @@ describe('DeleteEntryModal', () => {
     mountDialog(file)
     await flushPromises()
 
-    expect(document.querySelector('[data-ingot-component="dialog-shell"]'), 'the dialog is drawn by MdDialog').not.toBeNull()
+    expect(wrapper!.findComponent(MdDialog as Component).exists(), 'the dialog is drawn by MdDialog').toBe(true)
     const name = document.getElementById(dialog()?.getAttribute('aria-labelledby') ?? '')
     expect(name?.textContent?.trim(), 'the accessible name is the heading').toBe('Delete this file?')
   })
