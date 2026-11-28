@@ -281,6 +281,7 @@ const entryUrl = (file: BrowserFile) =>
     <MdStatePanel
       v-if="!loading && files.error"
       state="error"
+      data-ingot-state="error"
       data-test="list-failure"
       class="mt-3"
       :title="failure.title"
