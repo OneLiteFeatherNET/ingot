@@ -24,6 +24,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
+import java.util.Base64
 
 private class Run(val exit: Int, val out: String, val err: String)
 
@@ -246,6 +247,50 @@ internal class ExecModeTest {
             val line = result.out.trim()
             assertThat(line).startsWith("{").endsWith("}").contains("\"exitCode\":0").contains("\"node\":\"node-1\"")
             assertThat(line.lines()).hasSize(1)
+        }
+    }
+
+    @Test
+    fun `should print the request line and the status to stderr with --verbose`() {
+        // given: a server that answers success
+        StubIngot { answer(0, text = "Ingot status") }.use { stub ->
+            // when: the command runs with --verbose
+            val result = run(listOf("--verbose", "exec", "status"), stub.url, config = config())
+
+            // then: the request line and the status are on stderr, and the command output stays on stdout
+            assertThat(result.exit).isEqualTo(0)
+            assertThat(result.err).contains("> POST ${stub.url}/api/console/execute?structured=true")
+            assertThat(result.err).contains("< 200")
+            assertThat(result.out).contains("Ingot status").doesNotContain("> POST")
+        }
+    }
+
+    @Test
+    fun `should never print the token in stdout or stderr with --verbose`() {
+        // given: a server that answers a failed command, and the token and its Basic encoding
+        val token = "ci:ci-secret"
+        val encoded = Base64.getEncoder().encodeToString(token.toByteArray(StandardCharsets.UTF_8))
+        StubIngot { answer(1, status = "FAILED", stream = "stderr", text = "it failed") }.use { stub ->
+            // when: the failing command runs with --verbose
+            val result = run(listOf("--verbose", "exec", "status"), stub.url, config = config(), token = token)
+
+            // then: neither the token nor its encoding appears, while the diagnostic line is there
+            assertThat(result.err).contains("< 200").doesNotContain("ci-secret").doesNotContain(encoded)
+            assertThat(result.out).doesNotContain("ci-secret").doesNotContain(encoded)
+            assertThat(result.err).doesNotContain("Authorization")
+        }
+    }
+
+    @Test
+    fun `should print nothing extra on stderr without --verbose`() {
+        // given: a server that answers success
+        StubIngot { answer(0, text = "Ingot status") }.use { stub ->
+            // when: the command runs without --verbose
+            val result = run(listOf("exec", "status"), stub.url, config = config())
+
+            // then: stderr stays empty and no request line is printed
+            assertThat(result.err).isEmpty()
+            assertThat(result.out).doesNotContain("> POST")
         }
     }
 
