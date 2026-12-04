@@ -100,6 +100,21 @@ internal class ArtifactEnricherRegistryTest {
     }
 
     @Test
+    fun `an enricher with the reserved core id is refused and the registry stays empty`() {
+        val registry = registry()
+
+        val accepted = registry.register(FakeEnricher(id = "core"))
+
+        assertThat(accepted).`as`("registration of an enricher with the reserved id 'core'").isFalse()
+        assertThat(registry.accepted()).`as`("accepted enrichers after the refused core id").isEmpty()
+        assertThat(warnings).`as`("warnings of the refused core id").hasSize(1)
+        assertThat(warnings.single()).`as`("warning text")
+            .contains("'core'")
+            .contains("reserved")
+            .contains(FakeEnricher::class.java.name)
+    }
+
+    @Test
     fun `a refused enricher is not among the accepted enrichers`() {
         val registry = registry()
         val refused = FakeEnricher(id = "jar-manifest", apiVersion = ARTIFACT_ENRICHER_API_VERSION + 1)

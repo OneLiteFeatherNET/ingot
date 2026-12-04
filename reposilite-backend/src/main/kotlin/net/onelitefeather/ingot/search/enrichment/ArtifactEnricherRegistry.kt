@@ -41,6 +41,10 @@ internal class ArtifactEnricherRegistry(private val warn: (String) -> Unit) {
             warn("SEARCH | Refused artifact enricher from $name: id '${enricher.id}' does not match ${ENRICHER_ID_PATTERN.pattern}")
             return false
         }
+        if (enricher.id == CORE_NAMESPACE) {
+            warn("SEARCH | Refused artifact enricher '${enricher.id}' from $name: the id '$CORE_NAMESPACE' is reserved for the server")
+            return false
+        }
         val existing = enrichers[enricher.id]
         if (existing != null) {
             warn("SEARCH | Refused artifact enricher '${enricher.id}' from $name: ${existing.javaClass.name} is already registered for this id")
