@@ -99,6 +99,14 @@ class BackportBehaviourTest(unittest.TestCase):
         self.assertIn("git cherry-pick --abort", text, "a conflict leaves no half applied pick")
         self.assertIn("gh pr comment", text, "the source pull request gets the manual steps")
 
+    def test_missing_email_comments_on_the_source_pull_request_with_the_backport(self):
+        text = run_text(load())
+        opened = text[text.index("gh pr create"):]
+        fallback = re.search(r'if \[ "\$signed" = false \]; then\n\s*gh pr comment "\$PR" --body "([^"]*)"\n\s*fi', opened)
+        self.assertIsNotNone(fallback, "a backport without sign-off comments on the source pull request")
+        self.assertIn("${url}", fallback.group(1), "the comment names the backport pull request it opened")
+        self.assertIn("sign-off", fallback.group(1), "the comment asks the maintainer to add the sign-off")
+
     def test_pull_request_is_opened_against_the_release_branch(self):
         self.assertIn("gh pr create", run_text(load()), "a clean pick opens a pull request")
         self.assertIn('--base "$branch"', run_text(load()), "the base is the release branch of the line")
