@@ -25,6 +25,9 @@ data class JobCount(val key: String, val label: String, val value: Long)
 
 data class JobFailure(val message: String)
 
+/** The failures a run detail lists at most; the rest is only counted by the truncation flag. */
+const val MAX_LISTED_FAILURES = 50
+
 /** The shape every source shares. The id is `<source>:<local id>`. */
 data class JobRun(
     val id: String,
