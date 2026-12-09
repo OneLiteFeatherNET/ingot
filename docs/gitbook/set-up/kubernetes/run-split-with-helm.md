@@ -49,7 +49,7 @@ Replace `1.1.1` with the release you deploy. The chart version is the release ve
 
 | Workload | Name | Image | Set by the chart |
 |----------|------|-------|------------------|
-| Server | Deployment and Service `ingot` | `ghcr.io/onelitefeathernet/ingot` | `INGOT_TARGET=server`, readiness on `GET /api/status/ready`, liveness and startup on `GET /api/status/health` |
+| Server | Deployment `ingot-server`, Service `ingot` | `ghcr.io/onelitefeathernet/ingot` | `INGOT_TARGET=server`, readiness on `GET /api/status/ready`, liveness and startup on `GET /api/status/health` |
 | Dashboard | Deployment and Service `ingot-dashboard` | `ghcr.io/onelitefeathernet/ingot-dashboard` | `INGOT_BACKEND=http://ingot:8080`, probes on `GET /healthz` |
 
 The server keeps its own Service and selector, so an existing release keeps its names. The dashboard has its own selector, so the server Service never sends traffic to a dashboard pod.
@@ -62,7 +62,7 @@ flowchart LR
     Route -->|dashboard paths| DService["Service ingot-dashboard"]
     Route -->|every other path| Service["Service ingot"]
     DService --> Dashboard["Deployment ingot-dashboard"]
-    Service --> Server["Deployment ingot, INGOT_TARGET=server"]
+    Service --> Server["Deployment ingot-server, INGOT_TARGET=server"]
     Dashboard -->|INGOT_BACKEND| Service
     Server --> Volume[("PersistentVolumeClaim at /app/data")]
 ```
@@ -85,7 +85,7 @@ To use the Gateway API instead of an ingress, set `httpRoute.enabled: true` and 
 Wait for both workloads:
 
 ```bash
-kubectl -n ingot rollout status deployment/ingot
+kubectl -n ingot rollout status deployment/ingot-server
 kubectl -n ingot rollout status deployment/ingot-dashboard
 ```
 
@@ -140,4 +140,4 @@ Set `dashboard.replicas` for the dashboard. The server has the same limits as in
 
 ## Move an existing release to split
 
-An all-in-one release can move to split with an upgrade. The server Deployment and Service keep their selectors, so Helm updates them in place. The server pods restart once, because the chart version label and the `INGOT_TARGET` variable change. Run `helm diff upgrade` first if you have the plugin installed, and check that the dashboard workload is the only new resource.
+An all-in-one release can move to split with an upgrade. The server Deployment is renamed from `ingot` to `ingot-server`, so Helm creates the new Deployment and removes the old one, and the server pods are replaced once. The Service `ingot` keeps its name and its selector, so the Ingress and the dashboard reach the server as before. Run `helm diff upgrade` first if you have the plugin installed, and check that the dashboard workload and the `ingot-server` Deployment are the only new resources.

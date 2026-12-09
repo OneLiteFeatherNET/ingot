@@ -89,6 +89,18 @@ with the role appended in scalable mode: read, write or worker. Expects the dict
 {{- end }}
 
 {{/*
+Name of the server Deployment and of the objects that target it. Split mode names the server <fullname>-server, so that it
+is told apart from the dashboard. The other modes keep the fullname.
+*/}}
+{{- define "ingot.serverFullname" -}}
+{{- if eq .Values.mode "split" -}}
+{{- printf "%s-server" (include "ingot.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- else -}}
+{{- include "ingot.fullname" . -}}
+{{- end -}}
+{{- end }}
+
+{{/*
 Name of the dashboard workload and its Service in split mode.
 */}}
 {{- define "ingot.dashboardFullname" -}}

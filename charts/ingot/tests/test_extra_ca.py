@@ -12,7 +12,7 @@ Run from the repository root:
 
 import unittest
 
-from test_chart import CHART_DIR, DASHBOARD, RELEASE, SERVER, container, helm, named, pod_spec, render, split_values
+from test_chart import CHART_DIR, DASHBOARD, RELEASE, SERVER, SPLIT_SERVER, container, helm, named, pod_spec, render, split_values
 
 MOUNT_PATH = "/etc/ingot/extra-ca"
 VOLUME = "ingot-extra-ca"
@@ -157,7 +157,7 @@ class SplitModeTest(unittest.TestCase):
 
     def test_server_still_reads_the_bundle_in_split_mode(self):
         values = dict(split_values(), **enabled(configMapName="internal-ca"))
-        self.assertEqual([{"name": ENV, "value": MOUNT_PATH}], env_entries(server(values), ENV),
+        self.assertEqual([{"name": ENV, "value": MOUNT_PATH}], env_entries(named(render(values), "Deployment", SPLIT_SERVER), ENV),
                          "the split server must read the bundle")
 
 
