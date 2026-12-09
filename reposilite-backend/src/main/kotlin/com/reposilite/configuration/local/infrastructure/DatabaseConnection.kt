@@ -138,7 +138,7 @@ object DatabaseConnectionFactory {
         password: String? = null,
     ): HikariConfig =
         HikariConfig().apply {
-            this.jdbcUrl = url
+            this.jdbcUrl = withServerPrepStatements(url)
             this.driverClassName = resolveDriver(url)
             this.maximumPoolSize = threadPool
             username?.also { this.username = it }
@@ -156,6 +156,16 @@ object DatabaseConnectionFactory {
                 this.connectionInitSql = "PRAGMA foreign_keys=ON"
             }
         }
+
+    /**
+     * A MariaDB url gets `useServerPrepStmts=true` unless the operator set the option. The Connector/J text protocol writes
+     * the bytes of a bound value into the SQL text, where a byte such as `"` is escaped and breaks the statement behind a
+     * MaxScale proxy (`Data too long for column 'gav_key'`). Server-side statements send the value as bytes.
+     */
+    internal fun withServerPrepStatements(url: String): String {
+        if (!url.startsWith("jdbc:mariadb:") || Regex("[?&]useServerPrepStmts=").containsMatchIn(url)) return url
+        return url + (if (url.contains('?')) "&" else "?") + "useServerPrepStmts=true"
+    }
 
     private fun resolveDriver(jdbcUrl: String): String =
         DRIVER_MAPPING.entries
