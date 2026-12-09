@@ -70,11 +70,6 @@
     "count": 1
   },
   {
-    "file": "src/components/search/SearchView.vue",
-    "match": "z-40",
-    "count": 1
-  },
-  {
     "file": "src/pages/IndexPage.vue",
     "match": "z-30",
     "count": 1
