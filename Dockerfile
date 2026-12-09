@@ -24,10 +24,14 @@ FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk-noble@sha256:a871f3e3cadda
 COPY --exclude=entrypoint.sh . /home/ingot-build
 WORKDIR /home/ingot-build
 
+# Nightly images pass the snapshot of the pending release here; empty means the version in
+# build.gradle.kts, which releases and local builds use.
+ARG INGOT_VERSION=
+
 # The below line will show an Error in some IDE's, It is valid Dockerfile.
 RUN --mount=type=cache,target=/root/.gradle <<EOF
   export GRADLE_OPTS="-Djdk.lang.Process.launchMechanism=vfork"
-  ./gradlew :reposilite-backend:shadowJar :reposilite-plugins:prometheus-plugin:shadowJar :reposilite-plugins:nexus-import-plugin:shadowJar :reposilite-plugins:opensearch-plugin:shadowJar --no-daemon --stacktrace
+  ./gradlew :reposilite-backend:shadowJar :reposilite-plugins:prometheus-plugin:shadowJar :reposilite-plugins:nexus-import-plugin:shadowJar :reposilite-plugins:opensearch-plugin:shadowJar -PingotVersion="${INGOT_VERSION}" --no-daemon --stacktrace
 EOF
 
 # Image labels are not declared here on purpose. The block that used to sit at this
