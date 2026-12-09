@@ -4,8 +4,6 @@ import { createRouter, createMemoryHistory } from 'vue-router'
 import download from 'downloadjs'
 import AuditView from './AuditView.vue'
 import { expectPrimitiveControls } from '../../helpers/primitiveControls'
-import MdStatePanel from '../md/MdStatePanel.vue'
-import type { Component } from 'vue'
 
 // The client is swapped per test through this holder, as in the token view tests.
 // The holder is set in beforeEach, so the null start is never read.
@@ -138,7 +136,7 @@ describe('AuditView loading', () => {
 
     const wrapper = await mountView()
 
-    const panel = wrapper.findComponent(MdStatePanel as Component)
+    const panel = wrapper.findComponent({ name: 'MdStatePanel' }) as VueWrapper<{ $props: Record<string, unknown> }>
     expect(panel.exists(), 'the failure is drawn by the shared state panel').toBe(true)
     expect(panel.props('state'), 'the panel is in its error state').toBe('error')
     expect(panel.text(), 'the error text is in the panel').toContain('Network is down')

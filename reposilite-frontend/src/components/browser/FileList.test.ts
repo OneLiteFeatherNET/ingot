@@ -19,8 +19,7 @@ import { mount, flushPromises, RouterLinkStub, type VueWrapper } from '@vue/test
 import download from 'downloadjs'
 import FileList from './FileList.vue'
 import { useAdjustments } from '../../store/adjustments'
-import type { Component, Ref } from 'vue'
-import MdStatePanel from '../md/MdStatePanel.vue'
+import type { Ref } from 'vue'
 import * as session from '../../store/session'
 
 // The mock above also exports the state the tests set. The real session module does not, so the type says what the mock holds.
@@ -126,7 +125,7 @@ describe('FileList failed load', () => {
   it('shows a failed load in the state panel in its error state', () => {
     const wrapper = mountList({ files: { list: [], error: 'network' } })
 
-    const panel = wrapper.findComponent(MdStatePanel as Component)
+    const panel = wrapper.findComponent({ name: 'MdStatePanel' }) as VueWrapper<{ $props: Record<string, unknown> }>
     expect(panel.exists(), 'the failure is the shared state panel, not a paragraph with a button').toBe(true)
     expect(panel.props('state'), 'the panel is in its error state').toBe('error')
     expect(panel.text(), 'the failure message is in the panel').toContain('Cannot reach the repository')
