@@ -18,6 +18,7 @@
 import { computed, onMounted, ref, type PropType } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSession } from '../../store/session'
+import { ADMIN_NODES } from '../../store/nodeAccess'
 import MdButton from '../md/MdButton.vue'
 import MdIcon from '../md/MdIcon.vue'
 import MdList from '../md/MdList.vue'
@@ -56,10 +57,12 @@ const props = defineProps({
 })
 
 const router = useRouter()
-const { client } = useSession()
+const { client, can } = useSession()
 const api = computed(() => client.value.identity.principals)
 
 const isMachine = computed(() => props.kind === 'MACHINE')
+// Removing a principal needs the users area, the same check the server makes on the delete.
+const canRemove = computed(() => can(ADMIN_NODES.users))
 const COPY = computed(() => (isMachine.value
   ? {
     title: 'Machine accounts',
@@ -267,6 +270,7 @@ const deleted = (principal: PrincipalSummary) => {
             <PrincipalActionsMenu
               :principal="row.principal"
               :instance-admin="row.directAdmin"
+              :can-remove="canRemove"
               :api="api"
               @changed="load()"
               @deleted="deleted"

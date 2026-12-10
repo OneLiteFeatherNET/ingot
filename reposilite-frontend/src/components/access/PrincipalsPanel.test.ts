@@ -124,6 +124,7 @@ describe('PrincipalsPanel', () => {
     }
     holder.session = {
       passwordMinLength: ref(12),
+      can: () => true,
       client: ref({
         identity: {
           principals,

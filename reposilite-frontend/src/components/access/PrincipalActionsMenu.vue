@@ -35,6 +35,8 @@ import { detailOf, type PrincipalDetailAnswer, type PrincipalSummary, type Princ
  *   principal      { name, kind, displayName, disabled }
  *   instanceAdmin  whether the principal holds the instance admin role itself. It decides
  *                  which of "Make" and "Remove" the menu offers.
+ *   canRemove      whether the current user may remove principals (the users area). The server
+ *                  refuses the delete otherwise; the menu draws the delete item disabled instead.
  *   api            { get, update, setPassword, grantInstanceAdmin, revokeInstanceAdmin, remove }
  * Emits:
  *   changed  the principal changed; the PrincipalDetailDto the server answered with, or nothing
@@ -61,6 +63,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  canRemove: {
+    type: Boolean,
+    default: true
+  },
   api: {
     type: Object as PropType<Pick<PrincipalsApi, 'get' | 'update' | 'setPassword' | 'grantInstanceAdmin' | 'revokeInstanceAdmin' | 'remove'>>,
     required: true
@@ -85,7 +91,7 @@ const menuItems = computed<MenuItem[]>(() => [
   ...(isUser.value ? [{ value: 'reset-password', label: 'Reset password' }] : []),
   { value: 'toggle-disabled', label: props.principal.disabled ? 'Enable' : 'Disable', disabled: busy.value },
   ...(isUser.value ? [{ value: 'toggle-admin', label: props.instanceAdmin ? 'Remove instance admin' : 'Make instance admin' }] : []),
-  { value: 'delete', label: 'Delete', error: true }
+  { value: 'delete', label: 'Delete', error: true, disabled: !props.canRemove }
 ])
 
 // The menu has closed by the time an item is chosen: the choice opens its dialog or runs its change.

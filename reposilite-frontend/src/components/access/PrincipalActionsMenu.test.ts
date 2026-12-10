@@ -65,7 +65,7 @@ describe('PrincipalActionsMenu', () => {
 
   // The test utilities stub Vue <Transition> with an element of its own, so a test of where the menu is mounted asks for
   // the real Transition, which adds no element, as in the browser.
-  const mountMenu = async (props: { principal?: Principal; instanceAdmin?: boolean } = {}, realTransition = false) => {
+  const mountMenu = async (props: { principal?: Principal; instanceAdmin?: boolean; canRemove?: boolean } = {}, realTransition = false) => {
     wrapper = mount(PrincipalActionsMenu, {
       props: { principal: ALICE, api, ...props },
       attachTo: document.body,
@@ -329,6 +329,34 @@ describe('PrincipalActionsMenu', () => {
       await flushPromises()
 
       expect(texts()).toEqual(['Disable', 'Delete'])
+    })
+  })
+
+  describe('remove', () => {
+    it('draws the remove item disabled and announced as disabled when the viewer cannot remove the principal', async () => {
+      await mountMenu({ canRemove: false })
+      await wrapper.find('button').trigger('click')
+      await flushPromises()
+
+      expect(item('Delete').getAttribute('aria-disabled'), 'the viewer lacks the users area the server asks for').toBe('true')
+    })
+
+    it('opens nothing and sends nothing when the remove item of a principal the viewer cannot remove is chosen', async () => {
+      await mountMenu({ canRemove: false })
+
+      await chooseItem('Delete')
+
+      expect(document.querySelector('[role="dialog"]'), 'no confirmation opens').toBeNull()
+      expect(api.remove).not.toHaveBeenCalled()
+      expect(wrapper.emitted('deleted'), 'nothing is reported as deleted').toBeUndefined()
+    })
+
+    it('keeps the remove item enabled when the viewer can remove the principal', async () => {
+      await mountMenu({ canRemove: true })
+      await wrapper.find('button').trigger('click')
+      await flushPromises()
+
+      expect(item('Delete').getAttribute('aria-disabled'), 'the item is not disabled').not.toBe('true')
     })
   })
 
