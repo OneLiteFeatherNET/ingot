@@ -33,7 +33,7 @@ interface JobSource {
     val kinds: Set<String>
 
     /** The node a visitor needs to read the runs of this source. The default for a plugin is `ingot.admin.*`. */
-    val requiredNode: String
+    val requiredNode: String get() = DEFAULT_JOB_SOURCE_NODE
 
     /** The runs strictly older than [before] (all runs when it is null), at most [limit], newest first. */
     fun page(query: JobQuery, before: JobCursor?, limit: Int): List<JobRun>
@@ -42,6 +42,9 @@ interface JobSource {
     fun detail(localId: String): JobRun?
 
 }
+
+/** The node a plugin job source requires when it does not declare one: the instance admin. */
+const val DEFAULT_JOB_SOURCE_NODE: String = "ingot.admin.*"
 
 /** The filters of the Jobs page. An empty set does not filter. A kind may be a source id or a kind of that source. */
 data class JobQuery(
