@@ -12,7 +12,7 @@ import os
 import unittest
 
 import yaml
-from test_chart import CHART_DIR, DASHBOARD, RELEASE, SERVER, container, helm, named, of_kind, pod_spec, render, \
+from test_chart import CHART_DIR, DASHBOARD, RELEASE, SERVER, SPLIT_SERVER, container, helm, named, of_kind, pod_spec, render, \
     split_values
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -183,7 +183,7 @@ class TopologySpreadTest(unittest.TestCase):
 
     def test_empty_constraints_render_no_field(self):
         manifests = render(split_values())
-        for name in (SERVER, DASHBOARD):
+        for name in (SPLIT_SERVER, DASHBOARD):
             spec = pod_spec(named(manifests, "Deployment", name))
             self.assertNotIn("topologySpreadConstraints", spec,
                              f"{name} must render no topologySpreadConstraints by default")
