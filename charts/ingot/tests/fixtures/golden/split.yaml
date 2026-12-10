@@ -7,8 +7,8 @@ metadata:
     app.kubernetes.io/instance: ingot-dashboard
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot-dashboard
   namespace: reposilite-staging
 spec:
@@ -29,15 +29,15 @@ spec:
         app.kubernetes.io/instance: ingot-dashboard
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: ingot
-        app.kubernetes.io/version: 1.1.1
-        helm.sh/chart: ingot-1.1.1
+        app.kubernetes.io/version: <app-version>
+        helm.sh/chart: ingot-<chart-version>
     spec:
       automountServiceAccountToken: false
       containers:
       - env:
         - name: INGOT_BACKEND
           value: http://ingot:8080
-        image: ghcr.io/onelitefeathernet/ingot-dashboard:1.1.1
+        image: ghcr.io/onelitefeathernet/ingot-dashboard:<app-version>
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -99,8 +99,8 @@ metadata:
     app.kubernetes.io/instance: ingot
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot-server
   namespace: reposilite-staging
 spec:
@@ -123,8 +123,8 @@ spec:
         app.kubernetes.io/instance: ingot
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: ingot
-        app.kubernetes.io/version: 1.1.1
-        helm.sh/chart: ingot-1.1.1
+        app.kubernetes.io/version: <app-version>
+        helm.sh/chart: ingot-<chart-version>
     spec:
       containers:
       - env:
@@ -136,7 +136,7 @@ spec:
               fieldPath: metadata.name
         - name: JAVA_OPTS
           value: -Xmx64M
-        image: ghcr.io/onelitefeathernet/ingot:1.1.1
+        image: ghcr.io/onelitefeathernet/ingot:<app-version>
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3
@@ -198,8 +198,8 @@ metadata:
     app.kubernetes.io/instance: ingot
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot
   namespace: reposilite-staging
 spec:
@@ -217,8 +217,8 @@ metadata:
     app.kubernetes.io/instance: ingot
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot
   namespace: reposilite-staging
 spec:
@@ -240,8 +240,8 @@ metadata:
     app.kubernetes.io/instance: ingot-dashboard
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot-dashboard
   namespace: reposilite-staging
 spec:
@@ -263,7 +263,7 @@ metadata:
     app.kubernetes.io/instance: ingot
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: ingot
   namespace: reposilite-staging
