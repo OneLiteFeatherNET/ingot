@@ -784,7 +784,9 @@
       "file": "src/components/md/MdAlert.vue",
       "stability": "experimental",
       "parts": [],
-      "states": []
+      "states": [
+        "error"
+      ]
     },
     {
       "name": "md-badge",

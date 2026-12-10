@@ -49,14 +49,15 @@ appear in two rows or two sections of the page.
 
 ### Requirement: Placeholder for two-step sign-in
 
-The Sign-in and security section SHALL contain a named slot, `data-ingot-slot="add-multi-factor-authentication"`, that says two-step sign-in
-is not set up. The slot SHALL NOT offer a control that changes anything in this change. The change `add-multi-factor-authentication`
-fills the slot and keeps its name.
+The Sign-in and security section SHALL contain a named slot, `data-ingot-slot="add-multi-factor-authentication"`, that holds the
+second factors card of the `add-multi-factor-dashboard` change (`SecondFactorsCard.vue`, rendered by `AccountView.vue`). The slot
+is a wrapper with `data-test="sign-in-slot"`, and it keeps its name.
 
 #### Scenario: Slot present
 
 - **WHEN** a signed-in user opens "My account" on a cookie session
-- **THEN** the element with `data-ingot-slot="add-multi-factor-authentication"` exists inside the Sign-in and security section
+- **THEN** the element with `data-ingot-slot="add-multi-factor-authentication"` exists inside the Sign-in and security section and
+  contains the second factors card of `add-multi-factor-dashboard`
 
 ### Requirement: Your access lists what the principal may do
 

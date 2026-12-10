@@ -38,16 +38,8 @@ internal class GcsStorageProviderFactoryTest {
     @TempDir
     lateinit var workingDirectory: Path
 
-    private fun context(): StorageProviderContext {
-        val logger: Journalist = InMemoryLogger()
-        val root = workingDirectory
-        return object : StorageProviderContext {
-            override val journalist: Journalist = logger
-            override val failureFacade: FailureFacade = FailureFacade(logger)
-            override val workingDirectory: Path = root
-            override val repositoryName: String = "repository"
-        }
-    }
+    private fun context(variables: Map<String, String> = emptyMap()): FakeProviderContext =
+        FakeProviderContext(workingDirectory = workingDirectory, variables = variables)
 
     private val factory = GcsStorageProviderFactory()
 
@@ -84,13 +76,48 @@ internal class GcsStorageProviderFactoryTest {
     }
 
     @Test
-    fun `should accept an endpoint when the factory is built with the emulator allowed`() {
-        // when: the emulator is allowed and an endpoint is set
-        val provider = GcsStorageProviderFactory(emulatorEndpointAllowed = true)
-            .create(context(), GcsStorageProviderSettings(bucket = "repositories", endpoint = "http://localhost:4443"))
+    fun `should accept an endpoint when the emulator switch is true`() {
+        // given: the switch of the gcs type is true in the environment of the provider
+        val context = context(mapOf("GCS_ALLOW_EMULATOR_ENDPOINT" to "true"))
+
+        // when: an endpoint is set
+        val provider = factory.create(context, GcsStorageProviderSettings(bucket = "repositories", endpoint = "http://localhost:4443"))
 
         // then: the repository is built without contacting the emulator
-        assertThat(provider).isNotNull()
+        assertThat(provider).`as`("provider").isNotNull()
+    }
+
+    @Test
+    fun `should refuse an endpoint when the emulator switch is false and name the variable`() {
+        // when: the switch is false and an endpoint is set, then the creation fails
+        // then: the message names the variable that would allow the endpoint
+        assertThatThrownBy {
+            factory.create(
+                context(mapOf("GCS_ALLOW_EMULATOR_ENDPOINT" to "false")),
+                GcsStorageProviderSettings(bucket = "repositories", endpoint = "http://localhost:4443"),
+            )
+        }.hasMessageContaining("INGOT_GCS_ALLOW_EMULATOR_ENDPOINT")
+    }
+
+    @Test
+    fun `should ask the context only for the gcs switch name and accept the value it resolves`() {
+        // given: the context resolves the switch as the server does, from INGOT_ or the REPOSILITE_ fallback; here it yields true
+        val context = context(mapOf("GCS_ALLOW_EMULATOR_ENDPOINT" to "true"))
+
+        // when: an endpoint is set
+        factory.create(context, GcsStorageProviderSettings(bucket = "repositories", endpoint = "http://localhost:4443"))
+
+        // then: the plugin asks for its own namespace name; the INGOT_ and REPOSILITE_ fallback belongs to the server context
+        assertThat(context.requestedNames).`as`("requested names").containsExactly("GCS_ALLOW_EMULATOR_ENDPOINT")
+    }
+
+    @Test
+    fun `should refuse a switch value other than true or false even without an endpoint and name the variable`() {
+        // when: the switch holds a value that is neither true nor false, and no endpoint is set
+        // then: the repository does not load, and the message names the variable
+        assertThatThrownBy {
+            factory.create(context(mapOf("GCS_ALLOW_EMULATOR_ENDPOINT" to "yes")), GcsStorageProviderSettings(bucket = "repositories"))
+        }.hasMessageContaining("INGOT_GCS_ALLOW_EMULATOR_ENDPOINT")
     }
 
     @Test
@@ -100,6 +127,27 @@ internal class GcsStorageProviderFactoryTest {
 
         // then: the gcs factory is among them
         assertThat(factories).`as`("registered factories").contains(GcsStorageProviderFactory::class.java.name)
+    }
+
+}
+
+/** A context whose environment is an in-memory map. It records the names the factory asks for and never reads the real environment. */
+private class FakeProviderContext(
+    override val workingDirectory: Path,
+    private val variables: Map<String, String>,
+) : StorageProviderContext {
+
+    private val logger: Journalist = InMemoryLogger()
+
+    override val journalist: Journalist = logger
+    override val failureFacade: FailureFacade = FailureFacade(logger)
+    override val repositoryName: String = "repository"
+
+    val requestedNames = mutableListOf<String>()
+
+    override fun environment(name: String): String? {
+        requestedNames += name
+        return variables[name]
     }
 
 }

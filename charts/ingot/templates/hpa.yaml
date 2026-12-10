@@ -10,7 +10,7 @@ apiVersion: autoscaling/v2beta1
 {{- end }}
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ template "ingot.fullname" . }}
+  name: {{ template "ingot.serverFullname" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "ingot.labels" . | nindent 4 }}
@@ -18,7 +18,7 @@ spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ template "ingot.fullname" . }}
+    name: {{ template "ingot.serverFullname" . }}
 {{- if .Values.autoscaling.minReplicas }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
 {{- end }}

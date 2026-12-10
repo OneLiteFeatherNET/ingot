@@ -8,8 +8,10 @@ kept out of the command line and the shell history. Exec mode uses HTTP. The REP
 
 ### Requirement: Token never on the command line
 
-The CLI SHALL read the token from `INGOT_TOKEN`, from the file named by `INGOT_TOKEN_FILE`, or from a credentials helper, and SHALL NOT
-accept it as an argument. It SHALL NOT print the token in output, errors or logs, and SHALL send it only in the `Authorization` header.
+The CLI SHALL read the token from `INGOT_TOKEN`, from the file named by `INGOT_TOKEN_FILE`, or from a credentials helper, and
+SHALL NOT accept it as an argument. It SHALL NOT print the token in output, errors or logs. HTTP requests SHALL send it in the
+`Authorization` header. The console socket SHALL send it in the `token` field of the `hello` frame, as the `console-websocket`
+capability defines. In no case SHALL the token appear on the command line or in a URL.
 
 #### Scenario: No flag
 

@@ -118,8 +118,11 @@ jobs:
               if [ "$signed" = false ]; then
                 note=$'\n\n'"The commit carries no sign-off because @${ACTOR} has no public email. A maintainer adds it before merging."
               fi
-              gh pr create --base "$branch" --head "$work" --title "$TITLE" \
-                --body "Backport of #${PR} to \`${branch}\`.${note}"
+              url="$(gh pr create --base "$branch" --head "$work" --title "$TITLE" \
+                --body "Backport of #${PR} to \`${branch}\`.${note}")"
+              if [ "$signed" = false ]; then
+                gh pr comment "$PR" --body "The backport to \`${branch}\` is open as ${url}, but its commit has no sign-off because @${ACTOR} has no public email. A maintainer adds the DCO sign-off before merging it."
+              fi
             else
               git cherry-pick --abort
               git switch --quiet --detach main
