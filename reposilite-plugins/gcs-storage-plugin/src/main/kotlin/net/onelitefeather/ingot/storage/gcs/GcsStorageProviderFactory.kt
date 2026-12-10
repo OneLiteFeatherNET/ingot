@@ -27,12 +27,11 @@ import net.onelitefeather.ingot.storage.StorageProviderContext
  * The factory of the `gcs` storage type. The server finds it through the service file of the plugin jar and builds one provider per
  * repository. The settings are checked first, so a wrong key stops the repository before any client is built.
  *
- * [emulatorEndpointAllowed] is the value of `INGOT_GCS_ALLOW_EMULATOR_ENDPOINT`. The server does not hand plugins its environment yet, so
- * the production factory is built with `false`, and an `endpoint` is refused in every installation. Tests build the factory with `true`.
+ * The emulator switch `INGOT_GCS_ALLOW_EMULATOR_ENDPOINT` is read through [StorageProviderContext.environment] as
+ * `GCS_ALLOW_EMULATOR_ENDPOINT`; the server applies the `INGOT_` name first and the `REPOSILITE_` fallback. An unset switch means `false`,
+ * and a value other than `true` or `false` keeps every `gcs` repository from loading.
  */
-class GcsStorageProviderFactory(
-    private val emulatorEndpointAllowed: Boolean = false,
-) : IngotStorageProviderFactory<GcsStorageProvider, GcsStorageProviderSettings> {
+class GcsStorageProviderFactory : IngotStorageProviderFactory<GcsStorageProvider, GcsStorageProviderSettings> {
 
     override val apiVersion: Int = STORAGE_PROVIDER_API_VERSION
 
@@ -41,6 +40,7 @@ class GcsStorageProviderFactory(
     override val settingsType: Class<GcsStorageProviderSettings> = GcsStorageProviderSettings::class.java
 
     override fun create(context: StorageProviderContext, settings: GcsStorageProviderSettings): GcsStorageProvider {
+        val emulatorEndpointAllowed = emulatorEndpointAllowed(context)
         settings.validationError(emulatorEndpointAllowed)?.let { error(it) }
 
         return GcsStorageProvider(
@@ -55,4 +55,20 @@ class GcsStorageProviderFactory(
         )
     }
 
+    /**
+     * The switch of the process. Blank counts as unset, and `true` or `false` are matched without regard to case and surrounding blanks,
+     * as the account throttle switch matches them. Any other value fails the repository and never echoes the value.
+     */
+    private fun emulatorEndpointAllowed(context: StorageProviderContext): Boolean {
+        val value = context.environment(EMULATOR_SWITCH_NAME)?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        return when {
+            value.equals("true", ignoreCase = true) -> true
+            value.equals("false", ignoreCase = true) -> false
+            else -> error("$EMULATOR_SWITCH must be true or false, so no gcs repository is loaded")
+        }
+    }
+
 }
+
+/** The name of the switch without the `INGOT_` or `REPOSILITE_` prefix, as the storage provider context expects it. */
+private const val EMULATOR_SWITCH_NAME = "GCS_ALLOW_EMULATOR_ENDPOINT"
