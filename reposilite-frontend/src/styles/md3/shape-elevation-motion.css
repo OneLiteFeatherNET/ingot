@@ -148,7 +148,6 @@
    * curve it uses travel together. The skeleton keeps ease-out: a motion easing token would change the curve.
    */
   --animate-md-linear-slide: md-linear-slide 1.6s var(--md-sys-motion-easing-standard) infinite;
-  --animate-md-linear-slide-reduced: md-linear-slide 4s var(--md-sys-motion-easing-standard) infinite;
   --animate-md-snackbar-enter: md-snackbar-enter var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard) both;
   --animate-md-snackbar-leave: md-snackbar-leave var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard) both;
   /* A node that was just added or found again: its row flashes once. Reduced motion turns it off in the view. */
