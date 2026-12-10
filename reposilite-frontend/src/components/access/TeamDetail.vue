@@ -228,6 +228,7 @@ const rows = computed(() => detail.value
       v-if="status === 'loading'"
       data-ingot-state="loading"
       state="loading"
+      role="status"
     />
     <MdAlert
       v-else-if="status === 'missing'"
