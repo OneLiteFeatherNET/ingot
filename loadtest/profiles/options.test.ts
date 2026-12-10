@@ -141,3 +141,42 @@ test('a scenario other than deploy gets no 200 MB executor', () => {
 
   assert.deepEqual(Object.keys(options.scenarios ?? {}), ['resolve']);
 });
+
+test('the plateau verdicts use the overridden p95 limit of the run scenario', () => {
+  const options = profileOptions(
+    {
+      LOADTEST_PROFILE: 'plateau',
+      LOADTEST_BREAKPOINT: '100',
+      LOADTEST_THRESHOLD_SCENARIO: 'resolve',
+      LOADTEST_THRESHOLD_P95_MS: '200',
+    },
+    'resolve',
+    150,
+  );
+
+  assert.equal(options.scenarios?.['verdict-1']?.env?.LOADTEST_STEP_P95_MS, '200');
+  assert.equal(options.scenarios?.['verdict-5']?.env?.LOADTEST_STEP_P95_MS, '200');
+});
+
+test('the breakpoint aborts at the overridden p95 limit of the run scenario', () => {
+  const options = profileOptions(
+    { LOADTEST_PROFILE: 'breakpoint', LOADTEST_THRESHOLD_SCENARIO: 'resolve', LOADTEST_THRESHOLD_P95_MS: '200' },
+    'resolve',
+    150,
+  );
+
+  assert.deepEqual(options.thresholds?.['http_req_duration{phase:ramp}'], [
+    { threshold: 'p(95)<200', abortOnFail: true, delayAbortEval: '150s' },
+  ]);
+});
+
+test('an override for another scenario leaves the declared p95 limit of this scenario', () => {
+  const options = profileOptions(
+    { LOADTEST_PROFILE: 'plateau', LOADTEST_BREAKPOINT: '100', LOADTEST_THRESHOLD_SCENARIO: 'resolve', LOADTEST_THRESHOLD_P95_MS: '200' },
+    'mix',
+    500,
+  );
+
+  assert.equal(options.scenarios?.['verdict-1']?.env?.LOADTEST_STEP_P95_MS, '500');
+});
+
