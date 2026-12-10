@@ -7,8 +7,8 @@ metadata:
     app.kubernetes.io/instance: reposilite
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: reposilite
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: reposilite
   namespace: reposilite-staging
 spec:
@@ -30,8 +30,8 @@ spec:
         app.kubernetes.io/instance: reposilite
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: reposilite
-        app.kubernetes.io/version: 1.1.1
-        helm.sh/chart: ingot-1.1.1
+        app.kubernetes.io/version: <app-version>
+        helm.sh/chart: ingot-<chart-version>
         logs.onelitefeather.net/env: staging
         logs.onelitefeather.net/format: ansi
     spec:
@@ -196,8 +196,8 @@ metadata:
     app.kubernetes.io/instance: reposilite
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: reposilite
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: reposilite
   namespace: reposilite-staging
 spec:
@@ -215,8 +215,8 @@ metadata:
     app.kubernetes.io/instance: reposilite
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: reposilite
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: reposilite
   namespace: reposilite-staging
 spec:
@@ -238,7 +238,7 @@ metadata:
     app.kubernetes.io/instance: reposilite
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: reposilite
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
+    app.kubernetes.io/version: <app-version>
+    helm.sh/chart: ingot-<chart-version>
   name: reposilite
   namespace: reposilite-staging
