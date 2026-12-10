@@ -39,19 +39,19 @@ The dashboard SHALL declare its API response and request shapes in `src/types/ap
 - **WHEN** a store module reads a response shape
 - **THEN** it imports the named type from `src/types/api.ts`, and does not declare a copy of the shape
 
-### Requirement: Explicit any values are budgeted per file
+### Requirement: Explicit any values are rejected by lint
 
-Every explicit `any` in `src/` SHALL carry a `// any: <reason>` comment on the same line, and the count of explicit `any` values per file SHALL equal the entry for that file in `src/types/any-budget.json`. The unit suite SHALL fail when a file has more `any` values than its entry, when an entry is higher than the count, or when a file with `any` has no entry. The budget SHALL only shrink, and it SHALL be deleted when the count reaches zero.
+The `reposilite-frontend/eslint.config.ts` configuration SHALL set the rule `@typescript-eslint/no-explicit-any` to `error` for the `**/*.ts` and `**/*.vue` files, so every explicit `any` in those files is a lint error that fails the run. The dashboard SHALL NOT keep a per-file budget of explicit `any` values: no `src/types/any-budget.json` file and no test for it exist, and an explicit `any` SHALL be replaced by a typed shape rather than recorded in a file or excused by a comment.
 
-#### Scenario: A new any without a reason
+#### Scenario: A new any fails lint
 
-- **WHEN** a pull request adds an `any` to a file without a reason comment
-- **THEN** the lint rule and the budget test fail
+- **WHEN** a pull request adds an explicit `any` to a `.ts` or `.vue` file under `src/`
+- **THEN** the `@typescript-eslint/no-explicit-any` rule reports it as an error and the lint run fails
 
-#### Scenario: A removed any lowers the budget
+#### Scenario: No budget file exists
 
-- **WHEN** a pull request removes the last `any` of a file that has a budget entry
-- **THEN** the budget test fails until the entry is removed in the same pull request
+- **WHEN** the dashboard source is checked out
+- **THEN** `src/types/any-budget.json` and `src/types/any-budget.test.ts` do not exist
 
 ### Requirement: Dashboard behaviour and contracts are unchanged by the migration
 

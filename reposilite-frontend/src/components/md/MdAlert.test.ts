@@ -65,6 +65,18 @@ describe('MdAlert', () => {
     expect(wrapper.find('button').text(), 'the action slot must render its button').toBe('Review')
   })
 
+  it('marks the root with the error state only for the error tone', () => {
+    const error = mount(MdAlert, { props: { tone: 'error', title: 'Upload failed' } })
+
+    expect(error.attributes('data-ingot-state'), 'the error tone must carry the error state').toBe('error')
+  })
+
+  it.each(['warning', 'tertiary', 'info'] as const)('carries no state on the %s tone', (tone) => {
+    const wrapper = mount(MdAlert, { props: { tone, title: 'Heads up' } })
+
+    expect(wrapper.attributes('data-ingot-state'), `the ${tone} tone must not carry a state`).toBeUndefined()
+  })
+
   it('carries the anchor on the root', () => {
     const wrapper = mount(MdAlert, { props: { title: 'Heads up' } })
 

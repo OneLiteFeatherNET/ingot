@@ -13,7 +13,7 @@ import os
 import unittest
 
 import yaml
-from test_chart import CHART_DIR, DASHBOARD, SERVER, container, helm, named, notes, pod_spec, render
+from test_chart import CHART_DIR, DASHBOARD, SERVER, SPLIT_SERVER, container, helm, named, notes, pod_spec, render
 
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 STAGING_VALUES = os.path.join(TESTS_DIR, "fixtures", "staging-values.yaml")
@@ -166,7 +166,7 @@ class OpenTelemetryAgentTest(unittest.TestCase):
         values = opentelemetry_values()
         values["mode"] = "split"
         manifests = render(values)
-        server = named(manifests, "Deployment", SERVER)
+        server = named(manifests, "Deployment", SPLIT_SERVER)
         dashboard = named(manifests, "Deployment", DASHBOARD)
         self.assertIsNotNone(init_named(server, "otel-agent"), "the server must carry the agent")
         self.assertIsNone(init_named(dashboard, "otel-agent"), "the dashboard must not carry the agent")

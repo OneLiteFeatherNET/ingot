@@ -23,6 +23,7 @@ HELM = os.environ.get("HELM", "helm")
 RELEASE = "ingot"
 NAMESPACE = "reposilite-staging"
 SERVER = "ingot"
+SPLIT_SERVER = "ingot-server"
 DASHBOARD = "ingot-dashboard"
 SEGMENTS_FILE = os.path.join(CHART_DIR, "files", "dashboard-segments.json")
 
@@ -161,9 +162,53 @@ class ChartRenderTest(unittest.TestCase):
         services = of_kind(render(split_values()), "Service")
         self.assertEqual(2, len(services), "split mode must render a server and a dashboard Service")
 
+    def test_split_server_deployment_is_named_after_its_role(self):
+        names = sorted(doc["metadata"]["name"] for doc in of_kind(render(split_values()), "Deployment"))
+        self.assertEqual(
+            sorted([SPLIT_SERVER, DASHBOARD]), names,
+            "split mode must name the server Deployment ingot-server, next to the dashboard",
+        )
+
+    def test_split_server_service_keeps_the_fullname(self):
+        names = sorted(doc["metadata"]["name"] for doc in of_kind(render(split_values()), "Service"))
+        self.assertEqual(
+            sorted([SERVER, DASHBOARD]), names,
+            "split mode must keep the Service names, so the Ingress and the dashboard backend stay unchanged",
+        )
+
+    def test_split_server_pods_carry_the_server_component_label(self):
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
+        self.assertEqual(
+            "server", deployment["spec"]["template"]["metadata"]["labels"].get("app.kubernetes.io/component"),
+            "the split server pods must carry app.kubernetes.io/component: server",
+        )
+
+    def test_split_server_selector_has_no_component_label(self):
+        selector = named(render(split_values()), "Deployment", SPLIT_SERVER)["spec"]["selector"]["matchLabels"]
+        self.assertNotIn(
+            "app.kubernetes.io/component", selector,
+            "the Deployment selector is immutable and must stay the all-in-one selector",
+        )
+
+    def test_split_autoscaler_targets_the_split_server_deployment(self):
+        values = split_values()
+        values["autoscaling"] = {"enabled": True}
+        autoscaler = named(render(values), "HorizontalPodAutoscaler", SPLIT_SERVER)
+        self.assertEqual(
+            {"apiVersion": "apps/v1", "kind": "Deployment", "name": SPLIT_SERVER},
+            autoscaler["spec"]["scaleTargetRef"],
+            "the autoscaler must target ingot-server in split mode",
+        )
+
+    def test_split_server_disruption_budget_is_named_after_its_role(self):
+        values = split_values()
+        values["podDisruptionBudget"] = {"enabled": True}
+        budgets = sorted(doc["metadata"]["name"] for doc in of_kind(render(values), "PodDisruptionBudget"))
+        self.assertIn(SPLIT_SERVER, budgets, "the split server disruption budget must be named ingot-server")
+
     def test_split_server_keeps_the_all_in_one_selector(self):
         all_in_one = named(render(), "Deployment", SERVER)["spec"]["selector"]["matchLabels"]
-        split = named(render(split_values()), "Deployment", SERVER)["spec"]["selector"]["matchLabels"]
+        split = named(render(split_values()), "Deployment", SPLIT_SERVER)["spec"]["selector"]["matchLabels"]
         self.assertEqual(
             all_in_one,
             split,
@@ -180,18 +225,18 @@ class ChartRenderTest(unittest.TestCase):
     def test_split_dashboard_service_does_not_select_server_pods(self):
         manifests = render(split_values())
         selector = named(manifests, "Service", DASHBOARD)["spec"]["selector"]
-        server_labels = named(manifests, "Deployment", SERVER)["spec"]["template"]["metadata"]["labels"]
+        server_labels = named(manifests, "Deployment", SPLIT_SERVER)["spec"]["template"]["metadata"]["labels"]
         selects_server = all(server_labels.get(key) == value for key, value in selector.items())
         self.assertFalse(selects_server, "the dashboard Service must not route traffic to server pods")
 
     def test_split_server_sets_ingot_target_to_server(self):
-        deployment = named(render(split_values()), "Deployment", SERVER)
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
         self.assertEqual(
             "server", env_value(deployment, "INGOT_TARGET"), "the server workload must set INGOT_TARGET=server"
         )
 
     def test_split_server_sets_the_cluster_instance_id_from_the_pod_name(self):
-        deployment = named(render(split_values()), "Deployment", SERVER)
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
         entries = [entry for entry in container(deployment)["env"] if entry["name"] == "INGOT_CLUSTER_INSTANCE_ID"]
         self.assertEqual(1, len(entries), "the server must set INGOT_CLUSTER_INSTANCE_ID exactly once")
         self.assertEqual(
@@ -203,7 +248,7 @@ class ChartRenderTest(unittest.TestCase):
     def test_split_server_keeps_a_cluster_instance_id_set_in_env(self):
         values = split_values()
         values["env"] = [{"name": "INGOT_CLUSTER_INSTANCE_ID", "value": "fixed-id"}]
-        deployment = named(render(values), "Deployment", SERVER)
+        deployment = named(render(values), "Deployment", SPLIT_SERVER)
         entries = [entry for entry in container(deployment)["env"] if entry["name"] == "INGOT_CLUSTER_INSTANCE_ID"]
         self.assertEqual(
             [{"name": "INGOT_CLUSTER_INSTANCE_ID", "value": "fixed-id"}], entries,
@@ -254,7 +299,7 @@ class ChartRenderTest(unittest.TestCase):
         )
 
     def test_server_has_no_security_context_by_default(self):
-        deployment = named(render(split_values()), "Deployment", SERVER)
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
         self.assertNotIn("securityContext", container(deployment), "the server container must keep upstream defaults")
         self.assertNotIn("securityContext", pod_spec(deployment), "the server pod must keep upstream defaults")
 
@@ -316,7 +361,7 @@ class ChartRenderTest(unittest.TestCase):
 
     # The split budget grew from 150 to 300 seconds, the same as all-in-one, for the same slow start under a CPU limit.
     def test_startup_probe_is_rendered_by_default_in_split(self):
-        startup = container(named(render(split_values()), "Deployment", SERVER))["startupProbe"]
+        startup = container(named(render(split_values()), "Deployment", SPLIT_SERVER))["startupProbe"]
         self.assertEqual(5, startup["periodSeconds"], "the split startup probe period must be 5 seconds")
         self.assertEqual(60, startup["failureThreshold"], "the split startup budget must be 60 failures of 5 seconds")
         self.assertEqual(
@@ -326,7 +371,7 @@ class ChartRenderTest(unittest.TestCase):
     def test_startup_probe_can_be_turned_off_in_split(self):
         values = split_values()
         values["probes"] = {"startup": {"enabled": False}}
-        deployment = named(render(values), "Deployment", SERVER)
+        deployment = named(render(values), "Deployment", SPLIT_SERVER)
         self.assertNotIn("startupProbe", container(deployment), "an explicit enabled: false must win over the split default")
 
     def test_enabled_startup_probe_uses_the_health_endpoint_in_all_in_one_mode(self):
@@ -339,7 +384,7 @@ class ChartRenderTest(unittest.TestCase):
     def test_enabled_startup_probe_uses_the_api_health_endpoint_in_split_mode(self):
         values = split_values()
         values["probes"] = {"startup": {"enabled": True}}
-        deployment = named(render(values), "Deployment", SERVER)
+        deployment = named(render(values), "Deployment", SPLIT_SERVER)
         self.assertEqual(
             "/api/status/health", container(deployment)["startupProbe"]["httpGet"]["path"],
             "the split server startup probe must avoid the dashboard path",
@@ -355,21 +400,21 @@ class ChartRenderTest(unittest.TestCase):
     # health endpoint answers UP while the database is down. Liveness stays on the health endpoint, so an outage never
     # restarts a pod.
     def test_split_server_liveness_uses_the_api_health_endpoint(self):
-        deployment = named(render(split_values()), "Deployment", SERVER)
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
         self.assertEqual(
             "/api/status/health", container(deployment)["livenessProbe"]["httpGet"]["path"],
             "the split server liveness must stay on the health endpoint, so a database outage never restarts a pod",
         )
 
     def test_split_server_readiness_uses_the_readiness_endpoint(self):
-        deployment = named(render(split_values()), "Deployment", SERVER)
+        deployment = named(render(split_values()), "Deployment", SPLIT_SERVER)
         self.assertEqual(
             "/api/status/ready", container(deployment)["readinessProbe"]["httpGet"]["path"],
             "the split server readiness must use /api/status/ready, which fails while the database or storage is down",
         )
 
     def test_split_server_readiness_tolerates_one_slow_answer(self):
-        readiness = container(named(render(split_values()), "Deployment", SERVER))["readinessProbe"]
+        readiness = container(named(render(split_values()), "Deployment", SPLIT_SERVER))["readinessProbe"]
         self.assertEqual(3, readiness["timeoutSeconds"], "the split readiness check runs two bounded checks, so it needs 3 seconds")
         self.assertEqual(2, readiness["failureThreshold"], "one slow answer must not take the split pod out of rotation")
 
@@ -394,7 +439,7 @@ class ChartRenderTest(unittest.TestCase):
     def test_explicit_readiness_path_wins_in_split_mode(self):
         values = split_values()
         values["probes"] = {"readinessPath": "/custom-ready"}
-        deployment = named(render(values), "Deployment", SERVER)
+        deployment = named(render(values), "Deployment", SPLIT_SERVER)
         self.assertEqual(
             "/custom-ready", container(deployment)["readinessProbe"]["httpGet"]["path"],
             "an explicit probes.readinessPath must win over the split default",
@@ -413,7 +458,7 @@ class ChartRenderTest(unittest.TestCase):
                              f"the {probe} must probe the container port, which is service.port")
 
     def test_startup_probe_uses_the_service_port_by_default_in_split_mode(self):
-        deployment = named(render(dict(split_values(), service={"port": 9000})), "Deployment", SERVER)
+        deployment = named(render(dict(split_values(), service={"port": 9000})), "Deployment", SPLIT_SERVER)
         self.assertEqual(9000, container(deployment)["startupProbe"]["httpGet"]["port"],
                          "the split startup probe must probe the container port, which is service.port")
 

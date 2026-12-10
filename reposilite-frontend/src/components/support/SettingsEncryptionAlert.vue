@@ -15,9 +15,10 @@
   -->
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useSession } from '../../store/session'
 import type { components } from '../../types/api'
+import MdAlert from '../md/MdAlert.vue'
 
 /*
  * Warns on the System page while secret values of the shared settings are stored in clear. It names the count and the
@@ -26,6 +27,11 @@ import type { components } from '../../types/api'
  */
 const { client } = useSession()
 const state = ref<components['schemas']['SettingsEncryptionState'] | null>(null)
+
+const title = computed(() => {
+  const count = state.value?.plaintextSecrets ?? 0
+  return `${count} stored secret ${count === 1 ? 'value is' : 'values are'} kept in clear.`
+})
 
 onMounted(async () => {
   try {
@@ -38,17 +44,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
+  <MdAlert
     v-if="state && !state.secretsEncrypted && state.plaintextSecrets > 0"
-    role="alert"
-    class="rounded-corner-large bg-error-container p-4 text-on-error-container"
+    tone="warning"
+    :title="title"
     data-ingot-component="settings-encryption-alert"
   >
-    <p class="md-title-small">
-      {{ state.plaintextSecrets }} stored secret {{ state.plaintextSecrets === 1 ? 'value is' : 'values are' }} kept in clear.
-    </p>
-    <p class="md-body-medium">
-      Set INGOT_SETTINGS_KEY or INGOT_SETTINGS_KEY_FILE to seal them. The settings encryption reference explains the steps.
-    </p>
-  </div>
+    Set INGOT_SETTINGS_KEY or INGOT_SETTINGS_KEY_FILE to seal them. The settings encryption reference explains the steps.
+  </MdAlert>
 </template>
