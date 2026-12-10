@@ -68,8 +68,13 @@ class JobAggregator(private val registry: JobSourceRegistry) {
         val source: JobSource = registry.sources()
             .singleOrNull { it.id == sourceId && access.canRead(it.requiredNode) }
             ?: return null
-        return source.detail(localId)
+        return source.detail(localId)?.withListedFailures()
     }
+
+    /** Lists the first [MAX_LISTED_FAILURES] failures and flags the run when it had more, whatever the source returned. */
+    private fun JobRun.withListedFailures(): JobRun =
+        if (failures.size <= MAX_LISTED_FAILURES) this
+        else copy(failures = failures.take(MAX_LISTED_FAILURES), failuresTruncated = true)
 
     private fun matchesKind(source: JobSource, kinds: Set<String>): Boolean =
         kinds.isEmpty() || kinds.any { it == source.id || it in source.kinds || it.startsWith("${source.id}.") }
