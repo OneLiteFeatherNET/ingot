@@ -34,14 +34,14 @@ import kotlin.system.exitProcess
 
 /** Options that take a value. The token option is listed only to be refused with a pointer to the variables. */
 private val VALUE_OPTIONS = setOf("url", "context", "token-file", "credential-helper", "ca-cert", "output", "timeout", "color", "token")
-private val SWITCH_OPTIONS = setOf("insecure", "yes", "keep-going")
+private val SWITCH_OPTIONS = setOf("insecure", "yes", "keep-going", "verbose")
 
 private const val USAGE = """Usage: ingot [options] exec <command> [args...]
        ingot [options] exec -            (commands from standard input, one per line)
        ingot [options]                   (interactive, on a terminal)
 
 Options: --url <url>, --context <name>, --token-file <path>, --credential-helper <program>,
-         --ca-cert <path>, --insecure, --output text|json, --timeout <seconds>, --yes, --keep-going
+         --ca-cert <path>, --insecure, --output text|json, --timeout <seconds>, --yes, --keep-going, --verbose
 Variables: INGOT_URL, INGOT_TOKEN, INGOT_TOKEN_FILE, INGOT_CREDENTIAL_HELPER, INGOT_CA_CERT, INGOT_CONTEXT, INGOT_CONFIG
 Exit codes: 0 success, 1 command failed, 2 usage or unknown command, 3 confirmation required, 4 denied, 5 unreachable, 6 server too old"""
 
@@ -139,7 +139,8 @@ fun runCli(
 
     val timeout = Duration.ofSeconds(config.timeoutSeconds)
     val http = httpClient(config, err)
-    val client = IngotClient(url, token, timeout, http)
+    // --verbose prints each request line and its status to standard error. The token is never part of those lines.
+    val client = IngotClient(url, token, timeout, http, trace = if (flags.containsKey("verbose")) { line -> err.println(line) } else null)
     val json = config.output == "json" || flags["output"] == "json"
     val yes = flags.containsKey("yes")
     // The server's colour reaches command output and log lines only when it can show. The CLI's own messages have none.

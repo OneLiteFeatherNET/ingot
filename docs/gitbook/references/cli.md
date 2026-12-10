@@ -44,6 +44,7 @@ Options are given before or after the command. A value option takes the next wor
 | `--timeout <seconds>` | `INGOT_TIMEOUT` | Time to wait for the server. The default is 30. |
 | `--yes` | none | Confirms a dangerous command without asking. |
 | `--keep-going` | none | In a script, runs the commands after a failed one. The exit code is then the highest one. |
+| `--verbose` | none | Prints each request line (method and URL) and its HTTP status to standard error, to see what the client sends. The token is never printed. |
 
 The token has no option. The `--token` option is refused with exit code 2, because a token on the command line stays in the shell history and shows in the process list.
 

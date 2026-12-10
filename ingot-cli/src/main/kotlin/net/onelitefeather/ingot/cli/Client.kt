@@ -38,6 +38,8 @@ class IngotClient(
     private val token: String,
     private val timeout: Duration,
     private val http: HttpClient,
+    /** Receives the request line and the status of each request under --verbose. Neither carries the token. */
+    private val trace: ((String) -> Unit)? = null,
 ) {
 
     private val base = baseUrl.trimEnd('/')
@@ -60,8 +62,10 @@ class IngotClient(
             .header("Accept", "application/json")
         if (contentType != null) builder.header("Content-Type", contentType)
         val request = (if (body == null) builder.GET() else builder.POST(body)).build()
+        trace?.invoke("> ${request.method()} ${request.uri()}")
         return try {
             val response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+            trace?.invoke("< ${response.statusCode()}")
             Reply(response.statusCode(), response.body())
         } catch (failure: IOException) {
             throw ServerUnreachableException(failure)
