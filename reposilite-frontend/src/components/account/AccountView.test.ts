@@ -20,7 +20,7 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AccountView from './AccountView.vue'
 
-type AccessOutcome = 'ready' | 'unavailable' | 'pending'
+type AccessOutcome = 'ready' | 'unavailable' | 'failed' | 'pending'
 
 type SessionOptions = {
   mode?: string
@@ -63,11 +63,14 @@ const summaryOf = ({ admin = false, teams = ['developers'], nodes = ['ingot.repo
 
 const fakeSession = (options: SessionOptions = {}) => {
   const { mode = 'cookie', admin = false, teams = ['developers'], access = 'ready' } = options
-  const accessAnswer = access === 'ready'
-    ? Promise.resolve({ data: summaryOf({ ...options, admin, teams }) })
-    : access === 'unavailable'
-      ? Promise.reject(new Error('404'))
-      : new Promise(() => {})
+  // The client throws for every answer that is not 2xx, with the status on the response, as its real errors do.
+  const answerWith = (status: number, message: string) => Promise.reject(Object.assign(new Error(message), { response: { status, data: { message } } }))
+  const summary = () => Promise.resolve({ data: summaryOf({ ...options, admin, teams }) })
+  const accessFn = vi.fn()
+  if (access === 'ready') accessFn.mockImplementation(summary)
+  if (access === 'unavailable') accessFn.mockImplementation(() => answerWith(404, 'Not Found'))
+  if (access === 'failed') accessFn.mockImplementationOnce(() => answerWith(500, 'The access check is broken')).mockImplementation(summary)
+  if (access === 'pending') accessFn.mockImplementation(() => new Promise(() => {}))
   const me = {
     changePassword: vi.fn().mockResolvedValue({ status: 204 }),
     factors: {
@@ -79,7 +82,7 @@ const fakeSession = (options: SessionOptions = {}) => {
       rename: vi.fn(),
       remove: vi.fn()
     },
-    access: vi.fn(() => accessAnswer),
+    access: accessFn,
     tokens: {
       list: vi.fn().mockResolvedValue({ data: [] }),
       create: vi.fn(),
@@ -373,6 +376,37 @@ describe('AccountView', () => {
     await mountView({ access: 'unavailable' })
 
     expect(sectionOf('access-title').text()).toContain('The access summary is not available on this server')
+  })
+
+  it('offers no retry when the server does not have the access summary', async () => {
+    await mountView({ access: 'unavailable' })
+
+    const section = sectionOf('access-title')
+    expect(section.findAll('button'), 'an older server has nothing to retry').toHaveLength(0)
+    expect(section.text()).not.toContain('Retry')
+  })
+
+  it('shows the error text and one Retry control when the summary fails for another reason', async () => {
+    await mountView({ access: 'failed' })
+
+    const section = sectionOf('access-title')
+    expect(section.text(), 'the error text is shown').toContain('The access check is broken')
+    expect(section.text(), 'an older server is not blamed for a failure').not.toContain('not available on this server')
+    const buttons = section.findAll('button')
+    expect(buttons, 'the retry is the only control in the section').toHaveLength(1)
+    expect(buttons[0].text()).toContain('Retry')
+  })
+
+  it('requests the summary again on Retry, and then shows the access list', async () => {
+    const session = await mountView({ access: 'failed' })
+    expect(session.me.access).toHaveBeenCalledTimes(1)
+
+    await sectionOf('access-title').get('button').trigger('click')
+    await flushPromises()
+
+    expect(session.me.access, 'Retry asks the summary once more').toHaveBeenCalledTimes(2)
+    expect(sectionOf('access-title').findAll('[data-test="team"]').length, 'the teams of the summary are drawn').toBeGreaterThan(0)
+    expect(sectionOf('access-title').text()).not.toContain('The access check is broken')
   })
 
   it('shows a loading line in Your access while the summary is on its way, and the rest of the page does not wait', async () => {
