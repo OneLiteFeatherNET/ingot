@@ -96,6 +96,16 @@ describe('StepUpDialog', () => {
     expect(dialog()?.querySelector('[role="alert"]')?.textContent, 'the reason of the refusal is shown').toContain('Invalid code')
   })
 
+  it('draws the refusal through MdAlert in the error state', async () => {
+    session.stepUp.value = { methods: ['AUTHENTICATOR'], message: 'Invalid code', busy: false }
+    await mountDialog()
+
+    const alert = dialog()?.querySelector('[role="alert"]')
+    expect(alert?.getAttribute('data-tone'), 'the refusal is drawn with the error tone').toBe('error')
+    expect(wrapper.findComponent({ name: 'MdAlert' }).props('tone'), 'the error alert carries the error tone').toBe('error')
+    expect(alert?.getAttribute('role'), 'the refusal is announced once, on the alert root').toBe('alert')
+  })
+
   it('sends the typed code to the session when confirmed', async () => {
     session.stepUp.value = { methods: ['AUTHENTICATOR'], message: '', busy: false }
     await mountDialog()
