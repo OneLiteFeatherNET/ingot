@@ -23,9 +23,12 @@ import { ARTIFACT_SIZES, type ArtifactSize, generateArtifact } from '../lib/arti
 import { thresholdFor } from '../lib/thresholds.ts';
 import {
   DEPLOY_EXPECTED_STATUSES,
+  DEPLOY_LARGE_SIZE,
   DEPLOY_P95_MS,
   DEPLOY_SIZES,
+  DEPLOY_SMALL_SIZES,
   deployPath,
+  deployRequestTags,
   deploySeed,
   sendGeneratedBody,
 } from './deploy-plan.ts';
@@ -138,4 +141,11 @@ test('each size of the deploy has its own seed, and the 200 MB size is the fourt
   assert.equal(deploySeed('200MB'), 4);
   const sizes: readonly ArtifactSize[] = ['1KB', '1MB', '50MB', '200MB'];
   assert.equal(new Set(sizes.map(deploySeed)).size, 4);
+});
+
+test('the deploy requests carry the artifact size under their own key, so the pod size tag of the run is kept', () => {
+  const tags = deployRequestTags('1MB');
+
+  assert.deepEqual(tags, { scenario: 'deploy', artifact_size: '1MB' });
+  assert.equal('size' in tags, false, 'size is the pod size tag of the run');
 });

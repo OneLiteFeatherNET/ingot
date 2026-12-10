@@ -136,3 +136,11 @@ test('the load generator requests and is limited to the generator memory limit',
     limits: { memory: K6_GENERATOR_MEMORY_LIMIT },
   });
 });
+
+test('the test run tags its samples with the pod size when the run has one', () => {
+  assert.match(buildTestRun({ ...input, size: 'M' }).spec.arguments, /--tag size=M/);
+});
+
+test('the test run carries no size tag when the run has no pod size', () => {
+  assert.doesNotMatch(buildTestRun(input).spec.arguments, /--tag size=/);
+});

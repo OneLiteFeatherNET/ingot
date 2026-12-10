@@ -28,6 +28,7 @@ import {
   DEPLOY_P95_MS,
   DEPLOY_SMALL_SIZES,
   deployPath,
+  deployRequestTags,
   deploySeed,
   sendGeneratedBody,
 } from './deploy-plan.ts';
@@ -50,7 +51,7 @@ export function deployIteration(sequence: number, size: ArtifactSize): void {
   const response = sendGeneratedBody(generateArtifact, deploySeed(size), ARTIFACT_SIZES[size], (body) =>
     http.put(`${BASE_URL}${deployPath(REPOSITORY, COORDINATE, sequence)}`, body, {
       headers: basicAuthHeader(__ENV.LOADTEST_USER ?? '', __ENV.LOADTEST_PASSWORD ?? ''),
-      tags: { scenario: 'deploy', size },
+      tags: deployRequestTags(size),
       responseCallback: http.expectedStatuses(...DEPLOY_EXPECTED_STATUSES),
     }),
   );
