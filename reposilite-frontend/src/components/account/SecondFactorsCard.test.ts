@@ -17,8 +17,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import SecondFactorsCard from './SecondFactorsCard.vue'
-import MdAlert from '../md/MdAlert.vue'
-import type { Component } from 'vue'
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 const passkeys = vi.hoisted(() => ({ supported: true, create: vi.fn() }))
@@ -134,7 +132,7 @@ describe('SecondFactorsCard', () => {
     api.factors.list.mockReset().mockRejectedValue(new Error('The factor list is down'))
     await mountCard()
 
-    const alert = wrapper.findComponent(MdAlert as Component)
+    const alert = wrapper.findComponent({ name: 'MdAlert' })
     expect(alert.text(), 'the load failure is explained').toContain('The factor list is down')
     expect(alert.attributes('data-tone'), 'the load failure is drawn with the error tone').toBe('error')
     expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
@@ -149,7 +147,7 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-name', 'Work phone')
     await click('Save name')
 
-    const alert = wrapper.findComponent(MdAlert as Component)
+    const alert = wrapper.findComponent({ name: 'MdAlert' })
     expect(alert.text(), 'the refusal is explained').toContain('The name is taken')
     expect(alert.attributes('data-tone'), 'the refused rename is drawn with the error tone').toBe('error')
     expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
@@ -163,7 +161,7 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-remove-code', '123456')
     await click('Remove factor')
 
-    const alert = wrapper.findComponent(MdAlert as Component)
+    const alert = wrapper.findComponent({ name: 'MdAlert' })
     expect(alert.text(), 'the refusal is explained').toContain('The code is wrong')
     expect(alert.attributes('data-tone'), 'the refused removal is drawn with the error tone').toBe('error')
     expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
@@ -253,7 +251,7 @@ describe('SecondFactorsCard', () => {
     await typeInto('second-factor-enrol-code', '000000')
     await click('Confirm')
 
-    const alert = wrapper.findComponent(MdAlert as Component)
+    const alert = wrapper.findComponent({ name: 'MdAlert' })
     expect(alert.text(), 'the wrong code is explained').toContain('Invalid code')
     expect(alert.attributes('data-tone'), 'the refused enrolment is drawn with the error tone').toBe('error')
     expect(alert.props('tone'), 'the error alert carries the error tone').toBe('error')
