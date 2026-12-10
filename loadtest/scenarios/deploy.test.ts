@@ -14,13 +14,21 @@
  * limitations under the License.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { ARTIFACT_SIZES } from '../lib/artifacts.ts';
+import { ARTIFACT_SIZES, type ArtifactSize, generateArtifact } from '../lib/artifacts.ts';
 import { thresholdFor } from '../lib/thresholds.ts';
-import { DEPLOY_EXPECTED_STATUSES, DEPLOY_P95_MS, DEPLOY_SIZES, deployPath } from './deploy-plan.ts';
+import {
+  DEPLOY_EXPECTED_STATUSES,
+  DEPLOY_P95_MS,
+  DEPLOY_SIZES,
+  deployPath,
+  deploySeed,
+  sendGeneratedBody,
+} from './deploy-plan.ts';
 
 const SCENARIO_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 
@@ -56,4 +64,78 @@ test('the deploy script runs the profile the runner chose instead of a single it
 
 test('the deploy profile is held to the p95 limit of its largest size, which dominates the p95 of the cycle', () => {
   assert.equal(DEPLOY_P95_MS, thresholdFor('deploy', '200MB').p95Ms);
+});
+
+const sha1 = (bytes: ArrayBufferLike): string => createHash('sha1').update(new Uint8Array(bytes)).digest('hex');
+const SMALL = ARTIFACT_SIZES['1KB'];
+
+/** A generator that records its calls in the log and returns the seeded bytes of the small artifact. */
+function fakeGenerator(log: string[]) {
+  const calls: { seed: number; size: number }[] = [];
+  const generate = (seed: number, size: number): Uint8Array => {
+    calls.push({ seed, size });
+    log.push('generate');
+    return generateArtifact(seed, SMALL);
+  };
+  return { generate, calls };
+}
+
+test('the 200 MB body is generated before the request is sent', () => {
+  const log: string[] = [];
+  const { generate } = fakeGenerator(log);
+
+  sendGeneratedBody(generate, deploySeed('200MB'), ARTIFACT_SIZES['200MB'], () => {
+    log.push('send');
+  });
+
+  assert.deepEqual(log, ['generate', 'send']);
+});
+
+test('the 200 MB body is generated again on the next call, so no body is kept between calls', () => {
+  const log: string[] = [];
+  const { generate, calls } = fakeGenerator(log);
+  const send = () => {
+    log.push('send');
+  };
+
+  sendGeneratedBody(generate, deploySeed('200MB'), ARTIFACT_SIZES['200MB'], send);
+  sendGeneratedBody(generate, deploySeed('200MB'), ARTIFACT_SIZES['200MB'], send);
+
+  assert.equal(calls.length, 2, 'the generator runs once per call');
+});
+
+test('the 200 MB body is generated at the size of 200 MB from the seed of that size', () => {
+  const log: string[] = [];
+  const { generate, calls } = fakeGenerator(log);
+
+  sendGeneratedBody(generate, deploySeed('200MB'), ARTIFACT_SIZES['200MB'], () => undefined);
+
+  assert.deepEqual(calls, [{ seed: deploySeed('200MB'), size: ARTIFACT_SIZES['200MB'] }]);
+});
+
+test('the bytes sent have the seeded SHA-1 that the generator produces for their seed', () => {
+  const log: string[] = [];
+  const { generate } = fakeGenerator(log);
+  let sent = '';
+
+  sendGeneratedBody(generate, 4, ARTIFACT_SIZES['200MB'], (body) => {
+    sent = sha1(body);
+  });
+
+  assert.equal(sent, sha1(generateArtifact(4, SMALL).buffer));
+});
+
+test('the sender answers the value that sendGeneratedBody returns', () => {
+  const log: string[] = [];
+  const { generate } = fakeGenerator(log);
+
+  const answer = sendGeneratedBody(generate, deploySeed('200MB'), ARTIFACT_SIZES['200MB'], () => 200);
+
+  assert.equal(answer, 200);
+});
+
+test('each size of the deploy has its own seed, and the 200 MB size is the fourth', () => {
+  assert.equal(deploySeed('200MB'), 4);
+  const sizes: readonly ArtifactSize[] = ['1KB', '1MB', '50MB', '200MB'];
+  assert.equal(new Set(sizes.map(deploySeed)).size, 4);
 });

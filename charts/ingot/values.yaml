@@ -5,7 +5,7 @@
 
 ## Deploy mode.
 ## allInOne: one workload of the all-in-one image, which serves the dashboard and the API.
-## split: a server workload with INGOT_TARGET=server, and a dashboard workload of the dashboard image in front of it.
+## split: a server workload named <fullname>-server with INGOT_TARGET=server, and a dashboard workload of the dashboard image in front of it.
 ## scalable: read and write workloads of the server with INGOT_BACKGROUND_JOBS=false, a worker workload with
 ## INGOT_TARGET=worker, and the dashboard. Needs shared state, see the scalable block below.
 mode: allInOne

@@ -3,7 +3,7 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "ingot.fullname" . }}
+  name: {{ include "ingot.serverFullname" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "ingot.labels" . | nindent 4 }}

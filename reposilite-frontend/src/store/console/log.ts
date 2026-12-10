@@ -31,6 +31,8 @@ export interface LineEntry {
   segments: AnsiSegment[]
   text: string
   level: string
+  // The replica that wrote the line, set only when it is not the node the page is answered by.
+  node?: string
 }
 
 export interface SeparatorEntry {
@@ -112,11 +114,11 @@ export default function useLog() {
   const hasLines = computed(() => rawLog.some(entry => !isSeparator(entry)))
 
   // A level given by name, as a socket frame names it, wins over the one read from the text.
-  const logMessage = (value: string, level?: string) => {
+  const logMessage = (value: string, level?: string, node?: string) => {
     const segments = parseAnsi(value)
     const text = segments.map(segment => segment.text).join('')
     const named = level === undefined ? undefined : levelNames.find(name => name.toUpperCase() === level.toUpperCase()) ?? 'Other'
-    rawLog.push({ id: id.value++, kind: 'line', segments, text, level: named ?? getLevel(value) })
+    rawLog.push({ id: id.value++, kind: 'line', segments, text, level: named ?? getLevel(value), node })
   }
 
   // The data of a result. It counts as an info entry, and the filter matches the text of its cells.
