@@ -441,7 +441,7 @@ This is the process-wide switch of the optional `gcs-storage` plugin, which exis
 
 | Variable | Fallback | Default | Meaning |
 | --- | --- | --- | --- |
-| `INGOT_GCS_ALLOW_EMULATOR_ENDPOINT` | `REPOSILITE_GCS_ALLOW_EMULATOR_ENDPOINT`, read when the `INGOT_` variable is not set or blank | `false` | Accepts `true` or `false`. `true` would allow the `endpoint` key of a `gcs` repository, which points at an emulator. |
+| `INGOT_GCS_ALLOW_EMULATOR_ENDPOINT` | `REPOSILITE_GCS_ALLOW_EMULATOR_ENDPOINT`, read when the `INGOT_` variable is not set or blank | `false` | Accepts `true` or `false`. `true` would allow the `endpoint` key of a `gcs` repository, which points at an emulator. Any other value keeps every `gcs` repository from loading, and the failure names the variable. |
 
 ### Proxy upstream status
 
