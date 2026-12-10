@@ -17,11 +17,10 @@
 // @vitest-environment jsdom
 
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest'
-import { ref, type Component, type Ref } from 'vue'
+import { ref, type Ref } from 'vue'
 import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createErrorToast } from '../../helpers/toast'
 import TeamParentsCard from './TeamParentsCard.vue'
-import MdAlert from '../md/MdAlert.vue'
 import { answer, failure } from './teamTestKit'
 
 /*
@@ -469,7 +468,7 @@ describe('TeamParentsCard', () => {
 
       expect(errorAlert().exists(), 'the refusal is an MdAlert').toBe(true)
       expect(errorAlert().attributes('data-tone'), 'the refused save is drawn with the error tone').toBe('error')
-      expect(wrapper.findComponent(MdAlert as Component).props('tone'), 'the error alert carries the error tone').toBe('error')
+      expect(wrapper.findComponent({ name: 'MdAlert' }).props('tone'), 'the error alert carries the error tone').toBe('error')
       expect(errorAlert().attributes('role'), 'the refusal is announced once, on the alert root').toBe('alert')
     })
 
