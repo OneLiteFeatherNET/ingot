@@ -15,6 +15,7 @@
  */
 package com.reposilite.frontend.api
 
+import com.reposilite.ReposiliteObjectMapper
 import com.reposilite.configuration.shared.api.SharedSettings
 import com.reposilite.frontend.application.FrontendSettings
 import com.reposilite.journalist.Channel
@@ -198,6 +199,37 @@ internal class PluginUiFacadeTest {
 
         // then: the page is absent, not only greyed out
         assertThat(manifest.pages).describedAs("pages").isEmpty()
+    }
+
+    @Test
+    fun `should write the motion of a page into the manifest JSON`() {
+        // given: a facade and a plugin page that opts out of the route transition
+        val facade = PluginUiFacade(logger = CapturedLog().logger, enabled = { true })
+        facade.forPlugin(ExamplePlugin()).registerPage(page().copy(motion = "none"))
+
+        // when: the manifest is serialised the way the endpoint sends it
+        val json = ReposiliteObjectMapper.DEFAULT_OBJECT_MAPPER.readTree(
+            ReposiliteObjectMapper.DEFAULT_OBJECT_MAPPER.writeValueAsString(facade.manifest(::everyone, emptyList()))
+        )
+
+        // then: the page carries the motion none
+        assertThat(json.path("pages").single().path("motion").asText()).describedAs("motion of the manifest page").isEqualTo("none")
+    }
+
+    @Test
+    fun `should leave the motion out of the manifest JSON when the page has none`() {
+        // given: a facade and a plugin page without a motion field
+        val facade = PluginUiFacade(logger = CapturedLog().logger, enabled = { true })
+        facade.forPlugin(ExamplePlugin()).registerPage(page())
+
+        // when: the manifest is serialised the way the endpoint sends it
+        val json = ReposiliteObjectMapper.DEFAULT_OBJECT_MAPPER.readTree(
+            ReposiliteObjectMapper.DEFAULT_OBJECT_MAPPER.writeValueAsString(facade.manifest(::everyone, emptyList()))
+        )
+
+        // then: the page has no motion, which the dashboard reads as route
+        val motion = json.path("pages").single().get("motion")
+        assertThat(motion == null || motion.isNull).describedAs("motion is absent or null, so the dashboard takes route").isTrue()
     }
 
 }

@@ -210,4 +210,29 @@ internal class PluginUiValidatorTest {
         assertThat(problems).describedAs("problems").anyMatch { it.contains("label") }
     }
 
+    @Test
+    fun `should refuse a motion other than route or none`() {
+        // given: a page that asks for a transition the dashboard does not know
+        val fade = PluginUiPage(id = "status", title = "Status", area = "maintenance", motion = "fade", blocks = listOf(PluginUiBlock.Text("Hello")))
+
+        // when: the page is validated
+        val problems = problemsOf(fade)
+
+        // then: the problem names the field and the value
+        assertThat(problems).describedAs("problems").contains("motion 'fade'")
+    }
+
+    @Test
+    fun `should accept the motion values route and none and an absent motion`() {
+        // given: a page for each accepted value of the motion field
+        val values = listOf(null, "route", "none")
+
+        // when: the pages are validated
+        val problems = values.map { motion ->
+            PluginUiValidator.pageProblems(plugin, PluginUiPage(id = "status", title = "Status", area = "maintenance", motion = motion, blocks = listOf(PluginUiBlock.Text("Hello"))))
+        }
+
+        // then: none of them has a problem
+        assertThat(problems).describedAs("problems of null, route and none").allMatch { it.isEmpty() }
+    }
 }

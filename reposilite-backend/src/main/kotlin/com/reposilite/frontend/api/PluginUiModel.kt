@@ -33,7 +33,23 @@ data class PluginUiPage(
     val area: String,
     /** 1 to 30 blocks, drawn in order. */
     val blocks: List<PluginUiBlock>,
-)
+    /** Optional, one of [PluginUiModel.MOTIONS]. `none` makes the transition into the page an instant swap. Null means `route`. */
+    val motion: String? = null,
+) {
+
+    /**
+     * The constructor before [motion] was added. Plugins compiled against it still link and get a page without motion.
+     * It repeats the defaults of the primary constructor, so the synthetic default constructor keeps its signature too.
+     */
+    constructor(
+        id: String,
+        title: String,
+        description: String? = null,
+        group: String = PluginUiModel.DEFAULT_GROUP,
+        area: String,
+        blocks: List<PluginUiBlock>,
+    ) : this(id, title, description, group, area, blocks, motion = null)
+}
 
 /**
  * A block of a page. The `type` field of the JSON selects the shape. Every path is a server route below
@@ -156,6 +172,8 @@ object PluginUiModel {
     const val VERSION: Int = 1
     const val WILDCARD_AREA: String = "*"
     val GROUPS: List<String> = listOf("Repository", "Security", "System", "Support")
+    /** The values of [PluginUiPage.motion]. A null motion means `route`. */
+    val MOTIONS: List<String> = listOf("route", "none")
     const val DEFAULT_GROUP: String = "System"
     val SECTION_GROUPS: List<String> = listOf("Repository", "System")
     const val DEFAULT_SECTION_GROUP: String = "System"
@@ -196,10 +214,12 @@ data class PluginUiManifestPage(
     val group: String,
     val area: String,
     val blocks: List<PluginUiBlock>,
+    /** `route` or `none`, or null when the page takes the route transition. Read by the dashboard. */
+    val motion: String? = null,
 ) {
     companion object {
         fun of(plugin: String, page: PluginUiPage): PluginUiManifestPage =
-            PluginUiManifestPage(plugin, page.id, page.title, page.description, page.group, page.area, page.blocks)
+            PluginUiManifestPage(plugin, page.id, page.title, page.description, page.group, page.area, page.blocks, page.motion)
     }
 }
 

@@ -57,6 +57,7 @@ internal object PluginUiValidator {
         page.description?.let { if (it.length > DESCRIPTION_LIMIT) add("description of page '${page.id}' is longer than $DESCRIPTION_LIMIT characters") }
         if (page.group !in PluginUiModel.GROUPS) add("group '${page.group}' of page '${page.id}' is unknown, valid groups: ${PluginUiModel.GROUPS.joinToString()}")
         if (page.area !in AREAS) add("area '${page.area}' of page '${page.id}' is unknown, valid areas: ${AREAS.joinToString()}")
+        page.motion?.let { if (it !in PluginUiModel.MOTIONS) add("motion '$it' of page '${page.id}' is unknown, valid motions: ${PluginUiModel.MOTIONS.joinToString()}") }
         if (page.blocks.isEmpty() || page.blocks.size > PluginUiModel.MAX_BLOCKS) {
             add("page '${page.id}' has ${page.blocks.size} blocks, a page takes 1 to ${PluginUiModel.MAX_BLOCKS} blocks")
         }
