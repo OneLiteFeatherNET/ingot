@@ -16,6 +16,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  K6_GENERATOR_HEADROOM,
+  K6_GENERATOR_MEMORY_LIMIT,
   LOAD_NAMESPACE,
   PLATEAU_DEFAULT_HOLD_MINUTES,
   PLATEAU_MIN_HOLD_MINUTES,
@@ -23,6 +25,7 @@ import {
   assertPlateauHold,
   parseRunOptions,
 } from './config.ts';
+import { memoryQuantityBytes } from './body-cap.ts';
 
 test('parseRunOptions returns the topology, profile and scenario given as flags', () => {
   const options = parseRunOptions(['--topology', 'ha', '--profile', 'plateau', '--scenario', 'resolve']);
@@ -73,4 +76,19 @@ test('assertLoadNamespace accepts the load test namespace', () => {
 
 test('assertLoadNamespace refuses another namespace and names it', () => {
   assert.throws(() => assertLoadNamespace('ingot-staging'), /ingot-staging/);
+});
+
+test('the generator memory limit is a Kubernetes memory quantity', () => {
+  assert.doesNotThrow(() => memoryQuantityBytes(K6_GENERATOR_MEMORY_LIMIT));
+});
+
+test('the generator headroom is a Kubernetes memory quantity', () => {
+  assert.doesNotThrow(() => memoryQuantityBytes(K6_GENERATOR_HEADROOM));
+});
+
+test('the generator headroom is positive and below the generator memory limit', () => {
+  const headroom = memoryQuantityBytes(K6_GENERATOR_HEADROOM);
+
+  assert.ok(headroom > 0, 'the headroom is positive');
+  assert.ok(headroom < memoryQuantityBytes(K6_GENERATOR_MEMORY_LIMIT), 'the headroom is below the limit');
 });

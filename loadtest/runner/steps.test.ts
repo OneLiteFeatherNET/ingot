@@ -63,6 +63,7 @@ const plan: StepPlan = {
   namespace: LOAD_NAMESPACE,
   topology: 'monolith',
   reference: false,
+  deployCap: { cap: 7, memoryLimit: '2Gi', headroom: '512Mi' },
   readyTimeoutMs: 60_000,
   completionTimeoutMs: 600_000,
   pollMs: 5_000,
@@ -122,6 +123,25 @@ test('the readiness wait polls with the configured interval until the deadline',
   const pauses = world.log.filter((entry) => entry.startsWith('pause'));
   assert.equal(pauses.length, 12, 'a 60 second deadline at 5 second polls');
   assert.ok(pauses.every((entry) => entry === 'pause 5000'));
+});
+
+test('a run whose deploy cap breaks the memory rule is refused before the install and before any cluster call', async () => {
+  const world = fakeWorld();
+
+  await assert.rejects(
+    runSteps(world.ports, world.clock, { ...plan, deployCap: { cap: 9, memoryLimit: '2Gi', headroom: '512Mi' } }),
+    /deploy cap 9 needs 2312Mi.*2Gi/,
+  );
+
+  assert.deepEqual(world.log, [], 'no port is called, so no install and no uninstall happen');
+});
+
+test('a run whose deploy cap fits the memory rule goes on to the install', async () => {
+  const world = fakeWorld();
+
+  await runSteps(world.ports, world.clock, plan);
+
+  assert.equal(world.log[0], 'install');
 });
 
 test('a run in a namespace other than the load test namespace is refused before any port is called', async () => {

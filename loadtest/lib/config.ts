@@ -20,6 +20,13 @@
 export const K6_VERSION = '1.8.2';
 export const K6_IMAGE = `grafana/k6:${K6_VERSION}`;
 
+/**
+ * The memory limit of the load generator pod, and the headroom the runtime keeps beside the 200 MB bodies (design D10).
+ * Both are provisional: task 9.10 of add-load-tests replaces them with the measured peak of one 200 MB run.
+ */
+export const K6_GENERATOR_MEMORY_LIMIT = '2Gi';
+export const K6_GENERATOR_HEADROOM = '512Mi';
+
 /** The only namespace the load tests may run in. Production and staging are never a valid target. */
 export const LOAD_NAMESPACE = 'ingot-loadtest';
 
