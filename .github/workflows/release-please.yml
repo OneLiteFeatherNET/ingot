@@ -699,6 +699,40 @@ jobs:
             echo "platforms=linux/amd64,linux/arm64"
           } >> "$GITHUB_OUTPUT"
 
+      # A nightly reports the release that is pending, as its snapshot: while the release pull request proposes 2.0.0,
+      # the nightly is 2.0.0-SNAPSHOT rather than the last release. The version comes from the manifest on that pull
+      # request's branch (read only), or from the checked out manifest when no release pull request is open. Releases
+      # keep the version of their tag, so they pass an empty value and the build uses build.gradle.kts as before.
+      - name: "Determine the snapshot version of nightly builds"
+        id: snapshot
+        env:
+          RELEASED: ${{ steps.params.outputs.released }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASED" = "true" ]; then
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pending="release-please--branches--${REF_NAME}--components--ingot"
+          status=0
+          git ls-remote --exit-code --heads origin "$pending" > /dev/null || status=$?
+          case "$status" in
+            0)
+              git fetch --quiet --depth=1 origin "$pending"
+              next="$(git show FETCH_HEAD:.release-please-manifest.json | jq -r '."."')" ;;
+            2)
+              next="$(jq -r '."."' .release-please-manifest.json)" ;;
+            *)
+              echo "error: could not query origin for $pending" >&2
+              exit "$status" ;;
+          esac
+          if [ -z "$next" ] || [ "$next" = "null" ]; then
+            echo "error: no version found for the pending release" >&2
+            exit 1
+          fi
+          echo "version=${next}-SNAPSHOT" >> "$GITHUB_OUTPUT"
+
       # Needed for the run stages, which are genuinely built per architecture. The build
       # stages are not emulated; see the BUILDPLATFORM comments in the Dockerfiles.
       - uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8  # v4.2.0
@@ -809,6 +843,7 @@ jobs:
           context: .
           platforms: ${{ steps.params.outputs.platforms }}
           push: true
+          build-args: INGOT_VERSION=${{ steps.snapshot.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
@@ -849,6 +884,7 @@ jobs:
           context: .
           platforms: ${{ steps.params.outputs.platforms }}
           push: true
+          build-args: INGOT_VERSION=${{ steps.snapshot.outputs.version }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}

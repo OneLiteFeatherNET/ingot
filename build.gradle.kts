@@ -43,6 +43,11 @@ plugins {
 // Do not edit this by hand. The marker comment is what Release Please looks for.
 val projectVersion = "1.1.1" // x-release-please-version
 
+// Nightly images build the pending release as a snapshot and pass it as -PingotVersion=<next>-SNAPSHOT
+// (see release-please.yml). Without the property, the release version above is used: local builds,
+// releases and tagged rebuilds all take that path.
+val ingotVersion: String = findProperty("ingotVersion")?.toString()?.takeIf { it.isNotBlank() } ?: projectVersion
+
 // Test JVM settings. A local run stays light; CI keeps what it had before, and the difference is
 // deliberate and documented on each setting below.
 //
@@ -80,7 +85,7 @@ allprojects {
     // Ingot, and migrating is a changed dependency line rather than a port. Code that gets
     // rewritten moves into net.onelitefeather.ingot.* at that point, not before.
     group = "net.onelitefeather.ingot"
-    version = projectVersion
+    version = ingotVersion
 
     repositories {
         mavenCentral()
