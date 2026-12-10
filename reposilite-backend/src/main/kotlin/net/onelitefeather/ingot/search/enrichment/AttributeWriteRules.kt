@@ -25,6 +25,9 @@ import net.onelitefeather.ingot.search.backend.SearchCapability
 /** The reason an attribute set is dropped at a backend that does not declare [SearchCapability.ATTRIBUTES]. */
 internal const val UNSUPPORTED_BACKEND = "unsupported-backend"
 
+/** The namespace the core writes its own keys in. No enricher may take this id, so its keys stay out of reach of plugins. */
+internal const val CORE_NAMESPACE = "core"
+
 /** The key prefix under which the core stores the version of each enricher that completed on a row. */
 internal const val ENRICHER_VERSION_PREFIX = "core.enricher."
 
