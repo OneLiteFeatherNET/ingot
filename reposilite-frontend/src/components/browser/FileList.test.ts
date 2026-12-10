@@ -18,7 +18,6 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import download from 'downloadjs'
 import FileList from './FileList.vue'
-import MdCard from '../md/MdCard.vue'
 import { useAdjustments } from '../../store/adjustments'
 import type { Ref } from 'vue'
 import * as session from '../../store/session'
@@ -106,19 +105,51 @@ describe('FileList missing directory', () => {
     expect(routerPush, 'the root is the first segment of the browsed path').toHaveBeenCalledWith({ name: 'browse', params: { qualifier: ['releases'] } })
   })
 
-  it('draws the failure on the shared low card', () => {
+  it('draws the failure as the shared state panel, marked with the list-failure anchor', () => {
     const wrapper = mountList({ files: { list: [], error: 'forbidden' } })
 
-    const card = wrapper.findAllComponents(MdCard).find(each => each.attributes('data-test') === 'list-failure')
+    const panel = wrapper.find('[data-test="list-failure"]')
 
-    expect(card, 'the failure is the card primitive, not a hand-built container').toBeDefined()
-    expect(card!.props('variant'), 'the tinted panel is the low card').toBe('low')
+    expect(panel.attributes('data-ingot-state'), 'the anchor sits on the error state panel').toBe('error')
+    expect(panel.attributes('data-ingot-component'), 'the anchor is drawn by the shared state panel').toBe('md-state-panel')
   })
 
   it('offers no navigation for a failure that is not a missing directory', () => {
     const wrapper = mountList({ files: { list: [], error: 'forbidden' } })
 
     expect(buttonWithText(wrapper, 'Go to parent'), 'a forbidden directory is not a navigation problem').toBeUndefined()
+  })
+})
+
+describe('FileList failed load', () => {
+  it('shows a failed load in the state panel in its error state', () => {
+    const wrapper = mountList({ files: { list: [], error: 'network' } })
+
+    const panel = wrapper.findComponent({ name: 'MdStatePanel' }) as VueWrapper<{ $props: Record<string, unknown> }>
+    expect(panel.exists(), 'the failure is the shared state panel, not a paragraph with a button').toBe(true)
+    expect(panel.props('state'), 'the panel is in its error state').toBe('error')
+    expect(panel.text(), 'the failure message is in the panel').toContain('Cannot reach the repository')
+  })
+
+  it('offers exactly one Retry for a failed load', () => {
+    const wrapper = mountList({ files: { list: [], error: 'network' } })
+
+    const retries = wrapper.findAll('button').filter(button => button.text() === 'Retry')
+    expect(retries, 'one Retry, drawn by the panel').toHaveLength(1)
+  })
+
+  it('emits retry once when Retry is pressed', async () => {
+    const wrapper = mountList({ files: { list: [], error: 'network' } })
+
+    await buttonWithText(wrapper, 'Retry')!.trigger('click')
+
+    expect(wrapper.emitted('retry'), 'the parent reloads the listing').toHaveLength(1)
+  })
+
+  it('offers no Retry for a missing directory, which retrying cannot fix', () => {
+    const wrapper = mountList({ files: { list: [], error: 'not-found' } })
+
+    expect(buttonWithText(wrapper, 'Retry'), 'a missing directory has no retry').toBeUndefined()
   })
 })
 

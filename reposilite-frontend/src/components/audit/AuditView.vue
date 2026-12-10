@@ -6,6 +6,7 @@ import { useSession } from '../../store/session'
 import { createErrorToast, errorMessage } from '../../helpers/toast'
 import MdButton from '../md/MdButton.vue'
 import MdCard from '../md/MdCard.vue'
+import MdStatePanel from '../md/MdStatePanel.vue'
 import MdChip from '../md/MdChip.vue'
 import MdFieldGrid from '../md/MdFieldGrid.vue'
 import MdLinearProgress from '../md/MdLinearProgress.vue'
@@ -269,19 +270,14 @@ const countText = computed(() => {
         label="Loading audit events"
       />
 
-      <div
+      <MdStatePanel
         v-if="loadError"
-        role="alert"
-        class="flex flex-wrap items-center gap-3 border-t border-outline-variant px-4 py-4"
-      >
-        <span class="md-body-medium text-error">Could not load the audit log: {{ loadError }}</span>
-        <MdButton
-          variant="tonal"
-          @click="fetchPage(null)"
-        >
-          Retry
-        </MdButton>
-      </div>
+        state="error"
+        class="border-t border-outline-variant"
+        title="Could not load the audit log"
+        :description="loadError"
+        @retry="fetchPage(null)"
+      />
 
       <ul
         v-else-if="events.length > 0"

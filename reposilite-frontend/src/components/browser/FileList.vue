@@ -27,7 +27,7 @@ import { canDeleteAt, widestActionCount } from './rowActions'
 import usePlaceholders from '../../store/placeholders'
 import { useAdjustments } from '../../store/adjustments'
 import MdButton from '../md/MdButton.vue'
-import MdCard from '../md/MdCard.vue'
+import MdStatePanel from '../md/MdStatePanel.vue'
 import MdList from '../md/MdList.vue'
 import MdListItem from '../md/MdListItem.vue'
 import MdSection from '../md/MdSection.vue'
@@ -36,7 +36,6 @@ import { computed, reactive, ref } from 'vue'
 import { useRowFade } from '../../composables/useRowFade'
 import { useRouter } from 'vue-router'
 import type { BrowserFile, BrowserPath, DeleteTarget, Listing, ListingFailure } from './listing'
-import type { GlyphName } from './glyphs'
 
 const props = defineProps<{
   qualifier: BrowserPath
@@ -76,27 +75,23 @@ const showUtilityFiles = () => {
 }
 
 // What each kind of failed listing says, and whether asking again can help.
-const FAILURES: Record<ListingFailure, { icon: GlyphName; title: string; body: string; retryable: boolean }> = {
+const FAILURES: Record<ListingFailure, { title: string; body: string; retryable: boolean }> = {
   network: {
-    icon: 'error',
     title: 'Cannot reach the repository',
     body: 'Check your connection, then try again.',
     retryable: true
   },
   'not-found': {
-    icon: 'search',
     title: 'Directory not found',
     body: 'Nothing is published at this path. It may have moved or been removed.',
     retryable: false
   },
   forbidden: {
-    icon: 'lock',
     title: 'You do not have access to this directory',
     body: 'Sign in with a token that can read it, or pick another path.',
     retryable: false
   },
   unknown: {
-    icon: 'error',
     title: 'Cannot load this directory',
     body: 'The repository answered with an error. Try again in a moment.',
     retryable: true
@@ -283,52 +278,38 @@ const entryUrl = (file: BrowserFile) =>
         </div>
       </MdSection>
     </div>
-    <MdCard
+    <MdStatePanel
       v-if="!loading && files.error"
-      as="section"
-      variant="low"
+      state="error"
       data-ingot-state="error"
       data-test="list-failure"
-      role="alert"
-      class="mt-3 flex flex-col items-start gap-3"
+      class="mt-3"
+      :title="failure.title"
+      :description="failure.body"
+      @retry="emit('retry')"
     >
-      <BrowserIcon
-        :name="failure.icon"
-        class="text-error"
-      />
-      <h2 class="md-title-medium text-on-surface">
-        {{ failure.title }}
-      </h2>
-      <p class="md-body-medium text-on-surface-variant">
-        {{ failure.body }}
-      </p>
-      <MdButton
-        v-if="failure.retryable"
-        variant="tonal"
-        @click="emit('retry')"
+      <template
+        v-if="!failure.retryable"
+        #actions
       >
-        <template #icon>
-          <BrowserIcon name="refresh" />
-        </template>
-        Retry
-      </MdButton>
-      <div
-        v-if="files.error === 'not-found'"
-        class="flex flex-wrap gap-2"
-      >
-        <MdButton
-          variant="tonal"
-          @click="router.push(parentLocation)"
+        <div
+          v-if="files.error === 'not-found'"
+          class="flex flex-wrap gap-2"
         >
-          Go to parent
-        </MdButton>
-        <MdButton
-          variant="tonal"
-          @click="router.push(repositoryLocation)"
-        >
-          Go to repository root
-        </MdButton>
-      </div>
-    </MdCard>
+          <MdButton
+            variant="tonal"
+            @click="router.push(parentLocation)"
+          >
+            Go to parent
+          </MdButton>
+          <MdButton
+            variant="tonal"
+            @click="router.push(repositoryLocation)"
+          >
+            Go to repository root
+          </MdButton>
+        </div>
+      </template>
+    </MdStatePanel>
   </div>
 </template>
