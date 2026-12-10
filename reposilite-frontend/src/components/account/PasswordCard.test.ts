@@ -152,6 +152,8 @@ describe('PasswordCard', () => {
     await submit()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('The current password is wrong')
+    expect(wrapper.findComponent({ name: 'MdAlert' }).attributes('data-tone'), 'the wrong password is drawn with the error tone').toBe('error')
+    expect(wrapper.findComponent({ name: 'MdAlert' }).props('tone'), 'the error alert carries the error tone').toBe('error')
     expect(toast.success).not.toHaveBeenCalled()
     expect(wrapper.find<HTMLInputElement>('#account-new-password').element.value, 'the new password stays for another try').toBe('new-password-123')
   })
