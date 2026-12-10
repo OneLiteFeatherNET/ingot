@@ -1,8 +1,8 @@
 # Tasks
 
 Ordered. Each unit test is written first and seen failing. Task checkboxes stay unchecked in this proposal pull request and are
-ticked only in a follow-up that the maintainer asks for. Every task in this change is `test(load)`, so each pull request below is one
-commit type.
+ticked only in a follow-up that the maintainer asks for. Groups 1 to 8 are `test(load)`, so each pull request of the stack is one
+commit type. Group 9 amends design.md D10 and ships as its own `fix(loadtest)` pull request, not as part of the stack.
 
 The code ships as a stack of small pull requests, about 400 lines each. Each pull request is based on the branch of the one before it
 in the stack, and is retargeted to `main` when its predecessor is merged. Each group ends with the task that opens its pull request
@@ -25,6 +25,7 @@ Pull request: `test(load): add the typescript scaffolding for k6 load tests`
   `loadtest/lib/artifacts.ts` with the seeded generator for the sizes 1 KB, 1 MB, 50 MB and 200 MB, `loadtest/lib/auth.ts` and
   `loadtest/lib/checks.ts` for Basic and token headers and the shared checks, and `loadtest/lib/setup.ts`, which creates the fixtures
   in `setup()` through the admin API only (a unit test with a fake admin client asserts that no other client is called).
+  Superseded by group 9: the 200 MB body is generated per iteration and is no longer produced as chunks (design.md D10).
 - [x] 1.4 Test: `loadtest/lib/sizes.test.ts` asserts the five reference sizes N, T, S, M and L with their CPU and memory values, and
   that the requests of every size equal its limits. Then add `loadtest/lib/sizes.ts`, the one file that defines them.
 - [x] 1.5 Add `loadtest/lib/thresholds.ts`, the one file that declares the thresholds of every scenario, and a unit test that
@@ -41,6 +42,7 @@ Pull request: `test(load): add the resolve, deploy and mix scenarios`
   against a fixture. Then add `loadtest/scenarios/resolve.ts` with the executor, the tag `scenario:resolve` and the expected status set.
 - [x] 2.2 Add `loadtest/scenarios/deploy.ts` (PUT of 1 KB, 1 MB, 50 MB and 200 MB artifacts, several versions concurrently, the 200 MB
   body streamed from the generator of 1.3 and not held per virtual user). Verify the executor and the sizes against the artifacts of 1.3.
+  Superseded by group 9: the 200 MB body is generated per iteration, not streamed, and is not held per virtual user (design.md D10).
 - [x] 2.3 Add `loadtest/scenarios/mix.ts`, which combines `resolve` and `deploy` with weights set in one file. Test: the weights sum to 1
   and every scenario present is in the mix. Later scenarios join the weights in group 3.
 - [ ] 2.4 Verify: each scenario runs with `k6 run --iterations 1` against an Ingot started locally with the default settings, and passes
@@ -161,3 +163,41 @@ Pull request: `test(load): add result records and the reference capacities page`
   endpoint.
 - [x] 8.6 Open the pull request `test(load): add result records and the reference capacities page` on the branch of 7.3, with the
   template filled, as the last pull request of the stack. Verify with `gh pr view --json title,body,files`.
+
+## 9. Large deploy body per iteration (fix(loadtest))
+
+Pull request: `fix(loadtest): generate the large deploy body per iteration and cap its concurrency`
+
+Amends design.md D10. Branched from the remote main branch that already contains the merged proposal of this amendment. Each step
+is a test commit, `test(loadtest)`, written and seen failing first, and then a code commit, `fix(loadtest)`, that makes it pass. Every
+test follows F.I.R.S.T.: no sleep, no clock read, no shared state, no network, and the temporary files of a test live in a temporary
+directory. Task checkboxes are ticked in the follow-up pull request, never in this one.
+
+- [ ] 9.1 Test (`test(loadtest)`): `loadtest/lib/body-cap.test.ts` asserts the derived cap, the largest whole number with cap x 200 MiB
+  plus headroom at most the memory limit, a limit too small for one body refuses with a cap of zero, and an override over the rule is
+  refused with a message that names the cap and the memory limit.
+- [ ] 9.2 Add `loadtest/lib/body-cap.ts` as a pure function that derives the cap and checks an override (`fix(loadtest)`). Verify:
+  the test of 9.1 passes.
+- [ ] 9.3 Test (`test(loadtest)`): `loadtest/lib/config.test.ts` asserts that `K6_GENERATOR_MEMORY_LIMIT` and `K6_GENERATOR_HEADROOM`
+  are Kubernetes memory quantities and that the headroom is positive and below the limit. `loadtest/runner/testrun.test.ts` asserts
+  that the `TestRun` sets `spec.runner.resources` with requests equal to limits, both at the memory limit.
+- [ ] 9.4 Add the two constants to `loadtest/lib/config.ts` next to `K6_IMAGE`, with provisional values that task 9.10 replaces with the measured ones, and write the
+  resources into the `TestRun` in `loadtest/runner/testrun.ts` (`fix(loadtest)`). Verify: the tests of 9.3 pass.
+- [ ] 9.5 Test (`loadtest/scenarios/deploy.test.ts`, `test(loadtest)`): a pure function of `loadtest/scenarios/deploy-plan.ts`, which
+  takes the generator and the sender as arguments, generates the 200 MB body before the PUT, and generates it again on the next
+  call, so no body is kept. A fake generator asserts that the bytes of the call have the seeded SHA-1 of task 1.3.
+- [ ] 9.6 Add that function to `loadtest/scenarios/deploy-plan.ts` and remove the module-level `bodies` Map from
+  `loadtest/scenarios/deploy.ts` so that the 200 MB body is generated per iteration (`fix(loadtest)`). Verify: the test of 9.5 passes.
+- [ ] 9.7 Test (`test(loadtest)`): `loadtest/profiles/options.test.ts` asserts that the deploy profile runs the 200 MB size in its own
+  `constant-arrival-rate` executor whose `maxVUs` equals the cap, and that no other size runs in that executor.
+- [ ] 9.8 Wire the 200 MB executor into `loadtest/profiles/options.ts` with the cap of 9.2 (`fix(loadtest)`). Verify: the test of 9.7
+  passes.
+- [ ] 9.9 Test (`test(loadtest)`): `loadtest/runner/steps.test.ts` asserts that a run whose cap breaks the rule is refused before the
+  install step and before any call to the cluster, and that the refusal message names the cap and the memory limit. Then wire the
+  check into `loadtest/runner/main.ts` as the first step (`fix(loadtest)`).
+- [ ] 9.10 Verify on the cluster (no commit): one 200 MB run at the derived cap against the monolith overlay. Record the peak memory of
+  the load generator pod and the generation time per body. Set `K6_GENERATOR_HEADROOM` and `K6_GENERATOR_MEMORY_LIMIT` from the peak
+  (design.md D10, the open GOGC point), and run `npm run typecheck` and the unit suite of `loadtest/` with no `.js` or `.mjs` file
+  under `loadtest/`.
+- [ ] 9.11 Open the pull request `fix(loadtest): generate the large deploy body per iteration and cap its concurrency` on main, with
+  the template filled, as the last task of this change. Verify with `gh pr view --json title,body,files`.

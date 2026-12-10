@@ -28,8 +28,8 @@ The change SHALL NOT alter the server, the image, the chart defaults or any conf
 
 The suite SHALL provide the scenarios `resolve`, `resolve-miss`, `metadata`, `deploy`, `mirror`, `auth`, `search-browse` and
 `dashboard`, and a `mix` scenario that combines them with weights. Every request SHALL carry the tag `scenario:<name>`. Test data
-SHALL be created in `setup()` through the Ingot admin API with a fixed seed. The 200 MB deploy body SHALL be streamed in chunks and
-SHALL NOT be held in memory per virtual user.
+SHALL be created in `setup()` through the Ingot admin API with a fixed seed. The 200 MB deploy body SHALL be generated as described in
+the requirement "Large deploy body generated per iteration".
 
 #### Scenario: Tag per request
 
@@ -45,6 +45,61 @@ SHALL NOT be held in memory per virtual user.
 
 - **WHEN** `resolve-miss` receives a `404` from a group repository
 - **THEN** the response counts as expected and does not count as an error
+
+### Requirement: Large deploy body generated per iteration
+
+The 200 MB deploy body SHALL be generated from the seeded generator inside each iteration, sent once, and released when the
+iteration returns. The suite SHALL NOT stream the body, because k6 accepts no stream as a request body, and SHALL NOT keep the body
+of a virtual user between iterations.
+
+#### Scenario: One body per in-flight request
+
+- **WHEN** a 200 MB deploy request is in flight
+- **THEN** its virtual user holds exactly one body of 200 MB, and that body is released once the response has been received
+
+#### Scenario: Body released after the response
+
+- **WHEN** a 200 MB deploy iteration returns
+- **THEN** no reference to its body remains, and the next 200 MB iteration generates its body again from the seed
+
+### Requirement: Concurrency cap for the 200 MB deploy
+
+The 200 MB deploy SHALL run in its own executor whose maximum number of virtual users is the cap of its concurrency. The number of
+200 MB requests in flight SHALL NOT exceed that cap.
+
+#### Scenario: Cap held under saturation
+
+- **WHEN** the 200 MB deploy executor cannot start an iteration because all of its virtual users are busy
+- **THEN** no more than the cap of 200 MB requests are in flight, and the iteration counts as a dropped iteration
+
+### Requirement: Cap derived from the generator memory limit
+
+The cap SHALL be the largest whole number that satisfies cap x 200 MiB + headroom <= the memory limit of the load generator pod, where
+the limit is the constant `K6_GENERATOR_MEMORY_LIMIT` in `loadtest/lib/config.ts`. The runner SHALL refuse to start a run whose cap,
+multiplied by 200 MiB and added to the headroom, exceeds that limit. The refusal SHALL happen before any call to the cluster, and its
+message SHALL name both the cap and the memory limit.
+
+#### Scenario: Cap derived without an override
+
+- **WHEN** a run is started without a cap
+- **THEN** the cap is the largest whole number that satisfies the rule, and the `TestRun` sets the memory limit of the load generator
+  pod to `K6_GENERATOR_MEMORY_LIMIT`
+
+#### Scenario: Override over the limit refused
+
+- **WHEN** a run is started with a cap that makes cap x 200 MiB plus the headroom larger than the memory limit
+- **THEN** the runner exits before the first call to the cluster with a message that names the cap and the memory limit, and starts no load
+
+### Requirement: Body generation outside the measured request
+
+Body generation SHALL happen before the request call. The measured request duration SHALL exclude body generation, and the verdicts
+SHALL NOT use the iteration duration.
+
+#### Scenario: Request duration excludes generation
+
+- **WHEN** a 200 MB deploy iteration generates its body and then sends it
+- **THEN** the request duration that k6 measures starts when the request is sent, and the time spent generating the body is not part
+  of it
 
 ### Requirement: Open arrival model
 

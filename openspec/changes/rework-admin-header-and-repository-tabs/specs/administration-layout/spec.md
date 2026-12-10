@@ -81,14 +81,15 @@ page SHALL reserve the height of the first row of the page.
 
 ### Requirement: Page change animation
 
-When a visitor opens another Administration entry, the page column SHALL fade in and rise 4 pixels over 200 milliseconds with
-the standard easing of the motion tokens. The page column SHALL have no leave transition, and the side navigation and the
-header SHALL NOT animate.
+When a visitor opens another Administration entry, the page column SHALL use the `shared-x` pattern of the route transitions
+defined by the `add-dashboard-motion` change, which `SideNavLayout.vue` applies through `MdTransition`. The side navigation and
+the header SHALL NOT animate, and the page column SHALL NOT use the `md-page-enter` keyframes or the `animate-md-page-enter` class.
 
 #### Scenario: Entry change animates
 
 - **WHEN** a visitor opens another Administration entry
-- **THEN** the page column plays the enter animation, and the side navigation and the header do not
+- **THEN** the page column moves 16 pixels with a fade, from the right when the new entry follows the old one in the tree and from
+  the left when it precedes it, and the side navigation and the header do not animate
 
 ### Requirement: No replay for query changes and reduced motion
 

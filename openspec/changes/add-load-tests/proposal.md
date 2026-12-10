@@ -44,6 +44,7 @@ and the server metrics behind them are read side by side.
   `size`.
 - **Documentation.** A how-to `docs/gitbook/contributing/run-the-load-tests.md` and a generated page
   `docs/gitbook/references/reference-capacities.md` with the measured reference values, both listed in `docs/gitbook/SUMMARY.md`.
+- **Amendment of design D10 (2026-11-28).** k6 accepts no stream as a request body, so the 200 MB deploy body is generated per iteration and its concurrency is capped by the memory limit of the load generator pod, and this amendment ships under `fix(loadtest)` as group 9 of tasks.md.
 
 ### Breaking changes
 

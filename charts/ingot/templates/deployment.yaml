@@ -7,6 +7,9 @@
 {{- if $index }}{{ "\n---\n" }}{{ end -}}
 {{- with $ -}}
 {{- $name := include "ingot.workloadFullname" (dict "root" . "role" $role) -}}
+{{- if not $role -}}
+{{- $name = include "ingot.serverFullname" . -}}
+{{- end -}}
 {{- $cfg := dict -}}
 {{- if $role -}}
 {{- $cfg = index .Values.scalable $role -}}
@@ -64,6 +67,10 @@ spec:
       {{- with $role }}
         app.kubernetes.io/component: {{ . }}
         ingot.onelitefeather.net/target: {{ ternary "worker" "server" (eq . "worker") }}
+      {{- else }}
+        {{- if eq $.Values.mode "split" }}
+        app.kubernetes.io/component: server
+        {{- end }}
       {{- end }}
       {{- with .Values.deployment.podLabels }}
         {{- toYaml . | nindent 8 }}

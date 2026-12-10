@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// The runner entry point: `npm run load -- --topology <t> --profile <p> --scenario <s> [--size <N|T|S|M|L>] [--reference] [--parallelism n]`.
+// The runner entry point: `npm run load -- --topology <t> --profile <p> --scenario <s> [--size <N|T|S|M|L>] [--reference] [--parallelism n] [--deploy-cap n]`.
 // The Ingot image tag is read from INGOT_IMAGE_TAG, the remote write endpoint of the metrics store from INGOT_LOADTEST_RW_URL. A run with --size
 // writes its result record, which also needs INGOT_LOADTEST_CPU_MODEL, and reads its outcome from the query API of the metrics store (see
 // measure.ts, INGOT_LOADTEST_QUERY_URL). The namespace is fixed to the load test namespace; the TestRun and
@@ -26,8 +26,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { checkDeployCap, deployCapFor, parseDeployCapOption } from '../lib/body-cap.ts';
 import {
   INGOT_RELEASE,
+  K6_GENERATOR_HEADROOM,
+  K6_GENERATOR_MEMORY_LIMIT,
   K6_IMAGE,
   K6_VERSION,
   LOADTEST_NODE_LABEL,
@@ -83,6 +86,10 @@ function flagValue(argv: readonly string[], flag: string): string | undefined {
 
 async function main(argv: readonly string[]): Promise<void> {
   const options = parseRunOptions(argv);
+  // The first check of a run: a cap that breaks the memory rule stops it before any file or cluster call (design D10).
+  const deployCapOverride = parseDeployCapOption(argv);
+  const deployCap = deployCapOverride ?? deployCapFor(K6_GENERATOR_MEMORY_LIMIT, K6_GENERATOR_HEADROOM);
+  checkDeployCap(deployCap, K6_GENERATOR_MEMORY_LIMIT, K6_GENERATOR_HEADROOM);
   const reference = argv.includes('--reference');
   // Without --size the release keeps the chart default resources.
   const size = parseSizeOption(argv);
@@ -96,7 +103,11 @@ async function main(argv: readonly string[]): Promise<void> {
   }
   const ingotDigest = process.env.INGOT_IMAGE_DIGEST;
   const rwUrl = remoteWriteUrl(process.env);
-  const profileInputs = scriptVariables(process.env);
+  // The override reaches the script through the archive, where profiles/options.ts reads it as LOADTEST_DEPLOY_CAP.
+  const profileInputs: Record<string, string> = {
+    ...scriptVariables(process.env),
+    ...(deployCapOverride === undefined ? {} : { LOADTEST_DEPLOY_CAP: String(deployCapOverride) }),
+  };
   // Only a run with a reference size writes a record. Its inputs are checked now, not after a run of hours.
   const recording = size ? { queryUrl: metricsQueryUrl(process.env), cpuModel: cpuModel(process.env) } : undefined;
   const holdMinutes = Number(profileInputs.LOADTEST_HOLD_MINUTES ?? PLATEAU_DEFAULT_HOLD_MINUTES);
@@ -301,6 +312,7 @@ async function main(argv: readonly string[]): Promise<void> {
     namespace: LOAD_NAMESPACE,
     topology: options.topology,
     reference,
+    deployCap: { cap: deployCap, memoryLimit: K6_GENERATOR_MEMORY_LIMIT, headroom: K6_GENERATOR_HEADROOM },
     readyTimeoutMs: READY_TIMEOUT_MS,
     completionTimeoutMs: COMPLETION_TIMEOUT_MS,
     pollMs: POLL_MS,

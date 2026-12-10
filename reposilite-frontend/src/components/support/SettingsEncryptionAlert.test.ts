@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import SettingsEncryptionAlert from './SettingsEncryptionAlert.vue'
+import MdAlert from '../md/MdAlert.vue'
+import type { Component } from 'vue'
 
 // The client is swapped per test through this holder. The alert reads it through the session.
 const session = vi.hoisted((): { client: unknown } => ({ client: null }))
@@ -34,7 +36,10 @@ describe('SettingsEncryptionAlert', () => {
   it('warns while secret values are stored in clear and no key is active', async () => {
     const view = await mountAlert(clientReturning({ mode: 'optional', secretsEncrypted: false, plaintextSecrets: 2 }))
 
-    expect(view.find('[role="alert"]').exists()).toBe(true)
+    const notice = view.findComponent(MdAlert as Component)
+    expect(notice.exists(), 'the warning is drawn by the shared MdAlert').toBe(true)
+    expect(notice.attributes('data-tone'), 'an unchanging notice uses the warning tone').toBe('warning')
+    expect(view.find('[role="alert"]').exists(), 'a static notice is not announced as an alert').toBe(false)
     expect(view.text()).toContain('2')
     expect(view.text()).toContain('INGOT_SETTINGS_KEY')
   })

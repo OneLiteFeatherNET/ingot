@@ -83,6 +83,9 @@ const saveHistory = () => {
 let socket: ConsoleSocket | undefined
 let welcomed = false
 
+// The node that answered the last result, or the welcome before any result. A line of another node shows its node.
+let answeredBy: string | null = null
+
 // The dangerous command that waits for the user, or null. The server holds it until the answer arrives, and every other
 // command is answered busy meanwhile.
 const confirmation = ref<ConfirmFrame | null>(null)
@@ -192,7 +195,8 @@ export default function useConsole() {
 
   const onOpen = ref<(() => void) | undefined>()
   // The level is given for the lines of the socket, which name it in the frame. A line of the stream carries it in its text.
-  const onMessage = ref<((data: string, level?: string) => void) | undefined>()
+  // The node is given for a line of another replica. It is absent for a line of the node the page is answered by.
+  const onMessage = ref<((data: string, level?: string, node?: string) => void) | undefined>()
   // The table of the structured data of a result.
   const onData = ref<((table: { columns: string[]; rows: string[][] }) => void) | undefined>()
 
@@ -219,6 +223,7 @@ export default function useConsole() {
   }
 
   const printResult = (result: ResultFrame) => {
+    if (typeof result.node === 'string') answeredBy = result.node
     const output = (result.output as { stream: string; text: string }[] | undefined) ?? []
     if (result.exitCode === NOT_CONFIRMED_EXIT_CODE && result.confirmed === false && output.length === 0) {
       onMessage.value?.('The command did not run, because it was not confirmed.', 'WARN')
@@ -247,6 +252,7 @@ export default function useConsole() {
     window.onbeforeunload = () => close()
 
     welcomed = false
+    answeredBy = null
     const candidate: ConsoleSocket = new ConsoleSocket({
       url: createURL('/api/console/sock').replace(/^http/, 'ws'),
       client: 'ingot-dashboard',
@@ -263,14 +269,17 @@ export default function useConsole() {
             void checkSession()
           }
         },
-        onWelcome: () => {
+        onWelcome: frame => {
           if (socket !== candidate) return
           welcomed = true
+          answeredBy = frame.node
           status.value = 'open'
           onOpen.value?.()
         },
         onLog: frame => {
-          if (socket === candidate) onMessage.value?.(frame.text, frame.level)
+          if (socket !== candidate) return
+          const node = typeof frame.node === 'string' && frame.node !== answeredBy ? frame.node : undefined
+          onMessage.value?.(frame.text, frame.level, node)
         },
         onResult: frame => {
           if (socket === candidate) printResult(frame)

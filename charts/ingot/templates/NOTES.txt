@@ -81,7 +81,7 @@ next to the shared file argument. This note does not stop the install.
 {{- if eq (include "ingot.upstreamAdoption" .) "true" }}
 
 NOTE: this release keeps the names of the upstream reposilite chart, taken from the objects it already holds in this namespace.
-The claim, the Deployment and the Service are named {{ include "ingot.fullname" . }}, and the server selector stays
+The claim and the Service are named {{ include "ingot.fullname" . }}, the server Deployment is named {{ include "ingot.serverFullname" . }}, and the server selector stays
 app.kubernetes.io/name: reposilite. This note does not stop the install.
 {{- end }}
 {{- if and (eq .Values.mode "scalable") .Values.ingress.enabled }}
