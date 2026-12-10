@@ -16,10 +16,11 @@
 
 <script setup lang="ts">
 import { ref, useId } from 'vue'
-import { VueFinalModal } from 'vue-final-modal'
 import { useAdjustments } from '../../store/adjustments'
 import BrowserIcon from './BrowserIcon.vue'
 import MdButton from '../md/MdButton.vue'
+import MdDialog from '../md/MdDialog.vue'
+import MdDialogActions from '../md/MdDialogActions.vue'
 import MdIconButton from '../md/MdIconButton.vue'
 import MdSwitch from '../md/MdSwitch.vue'
 
@@ -37,53 +38,46 @@ const titleId = useId()
     >
       <BrowserIcon name="tune" />
     </MdIconButton>
-    <VueFinalModal
+    <MdDialog
       v-model="showAdjustments"
-      teleport-to="body"
-      :overlay-class="'vfm__overlay bg-scrim/md-scrim'"
-      class="flex items-center justify-center p-4"
+      :labelledby="titleId"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="titleId"
-        class="w-full max-w-lg rounded-corner-extra-large bg-surface-container-high p-6 text-on-surface shadow-elevation-3"
+      <h2
+        :id="titleId"
+        class="md-headline-small"
       >
-        <h2
-          :id="titleId"
-          class="md-headline-small"
+        File browser adjustments
+      </h2>
+
+      <div class="mt-4 divide-y divide-outline-variant">
+        <MdSwitch
+          v-model="reversedFileOrder"
+          class="min-h-16 justify-between py-3 flex-row-reverse"
         >
-          File browser adjustments
-        </h2>
+          <span>Sort files from newest to oldest</span>
+        </MdSwitch>
 
-        <div class="mt-4 divide-y divide-outline-variant">
-          <MdSwitch
-            v-model="reversedFileOrder"
-            class="min-h-16 justify-between py-3 flex-row-reverse"
-          >
-            <span>Sort files from newest to oldest</span>
-          </MdSwitch>
+        <MdSwitch
+          v-model="displayHashFiles"
+          class="min-h-16 justify-between py-3 flex-row-reverse"
+        >
+          <span>
+            Display utility files such as
+            <span class="font-mono text-on-surface-variant">.asc/.md5/.sha1/.sha256/.sha512</span>
+          </span>
+        </MdSwitch>
+      </div>
 
-          <MdSwitch
-            v-model="displayHashFiles"
-            class="min-h-16 justify-between py-3 flex-row-reverse"
-          >
-            <span>
-              Display utility files such as
-              <span class="font-mono text-on-surface-variant">.asc/.md5/.sha1/.sha256/.sha512</span>
-            </span>
-          </MdSwitch>
-        </div>
-
-        <div class="mt-6 flex justify-end">
+      <template #actions>
+        <MdDialogActions>
           <MdButton
             variant="text"
             @click="showAdjustments = false"
           >
             Done
           </MdButton>
-        </div>
-      </div>
-    </VueFinalModal>
+        </MdDialogActions>
+      </template>
+    </MdDialog>
   </div>
 </template>
