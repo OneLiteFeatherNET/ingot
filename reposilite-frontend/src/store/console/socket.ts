@@ -56,6 +56,7 @@ export interface LogFrame {
 
 export interface ResultFrame {
   id: string
+  node?: string
   [field: string]: unknown
 }
 
