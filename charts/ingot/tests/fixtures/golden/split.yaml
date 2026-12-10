@@ -2,103 +2,6 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  annotations: null
-  labels:
-    app.kubernetes.io/instance: ingot
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: ingot
-    app.kubernetes.io/version: 1.1.1
-    helm.sh/chart: ingot-1.1.1
-  name: ingot
-  namespace: reposilite-staging
-spec:
-  minReadySeconds: 0
-  replicas: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/instance: ingot
-      app.kubernetes.io/name: ingot
-  strategy:
-    rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
-    type: RollingUpdate
-  template:
-    metadata:
-      annotations: null
-      labels:
-        app.kubernetes.io/instance: ingot
-        app.kubernetes.io/managed-by: Helm
-        app.kubernetes.io/name: ingot
-        app.kubernetes.io/version: 1.1.1
-        helm.sh/chart: ingot-1.1.1
-    spec:
-      containers:
-      - env:
-        - name: INGOT_TARGET
-          value: server
-        - name: INGOT_CLUSTER_INSTANCE_ID
-          valueFrom:
-            fieldRef:
-              fieldPath: metadata.name
-        - name: JAVA_OPTS
-          value: -Xmx64M
-        image: ghcr.io/onelitefeathernet/ingot:1.1.1
-        imagePullPolicy: IfNotPresent
-        livenessProbe:
-          failureThreshold: 3
-          httpGet:
-            path: /api/status/health
-            port: 8080
-            scheme: HTTP
-          initialDelaySeconds: 2
-          periodSeconds: 10
-          successThreshold: 1
-          timeoutSeconds: 2
-        name: ingot
-        ports:
-        - containerPort: 8080
-          name: http
-          protocol: TCP
-        readinessProbe:
-          failureThreshold: 2
-          httpGet:
-            path: /api/status/ready
-            port: 8080
-            scheme: HTTP
-          initialDelaySeconds: 2
-          periodSeconds: 10
-          successThreshold: 1
-          timeoutSeconds: 3
-        resources:
-          limits:
-            cpu: 2
-            memory: 256Mi
-          requests:
-            cpu: 1
-            memory: 128Mi
-        startupProbe:
-          failureThreshold: 60
-          httpGet:
-            path: /api/status/health
-            port: 8080
-            scheme: HTTP
-          periodSeconds: 5
-          timeoutSeconds: 2
-        stdin: true
-        volumeMounts:
-        - mountPath: /app/data
-          name: data
-      serviceAccountName: ingot
-      terminationGracePeriodSeconds: 60
-      volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: ingot
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
   labels:
     app.kubernetes.io/component: dashboard
     app.kubernetes.io/instance: ingot-dashboard
@@ -187,6 +90,104 @@ spec:
           type: RuntimeDefault
       serviceAccountName: ingot
       terminationGracePeriodSeconds: 30
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations: null
+  labels:
+    app.kubernetes.io/instance: ingot
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ingot
+    app.kubernetes.io/version: 1.1.1
+    helm.sh/chart: ingot-1.1.1
+  name: ingot-server
+  namespace: reposilite-staging
+spec:
+  minReadySeconds: 0
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: ingot
+      app.kubernetes.io/name: ingot
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations: null
+      labels:
+        app.kubernetes.io/component: server
+        app.kubernetes.io/instance: ingot
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: ingot
+        app.kubernetes.io/version: 1.1.1
+        helm.sh/chart: ingot-1.1.1
+    spec:
+      containers:
+      - env:
+        - name: INGOT_TARGET
+          value: server
+        - name: INGOT_CLUSTER_INSTANCE_ID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: JAVA_OPTS
+          value: -Xmx64M
+        image: ghcr.io/onelitefeathernet/ingot:1.1.1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/status/health
+            port: 8080
+            scheme: HTTP
+          initialDelaySeconds: 2
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 2
+        name: ingot
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 2
+          httpGet:
+            path: /api/status/ready
+            port: 8080
+            scheme: HTTP
+          initialDelaySeconds: 2
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 3
+        resources:
+          limits:
+            cpu: 2
+            memory: 256Mi
+          requests:
+            cpu: 1
+            memory: 128Mi
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /api/status/health
+            port: 8080
+            scheme: HTTP
+          periodSeconds: 5
+          timeoutSeconds: 2
+        stdin: true
+        volumeMounts:
+        - mountPath: /app/data
+          name: data
+      serviceAccountName: ingot
+      terminationGracePeriodSeconds: 60
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: ingot
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
