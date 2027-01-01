@@ -40,7 +40,7 @@ RUN npm run build:dashboard
 
 # The distroless Node runtime has no shell and no package manager, and runs as the non-root user 65532.
 # The Node major matches the build stage. Pinned by tag and digest; Renovate raises both together.
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:088a01637f22908632ba09018be2e0b516f2fa6f7869c191d29491139db43c78 AS run
+FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe AS run
 
 WORKDIR /app
 
