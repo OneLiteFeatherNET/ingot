@@ -65,8 +65,9 @@ test.describe('repositories page writes', () => {
     await confirm.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(page.getByText(`${repository} deleted, not saved yet`)).toBeVisible()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Save', exact: true }), 'the save bar after saving the delete').toBeHidden()
     await expect(page.getByRole('row', { name: new RegExp(repository) }), 'the row after saving the delete').toHaveCount(0)
-    expect(await listRepositoryIds(), 'the repositories of the server').not.toContain(repository)
+    await expect.poll(() => listRepositoryIds(), 'the repositories of the server').not.toContain(repository)
   })
 
   test('opens a repository at its tab and moves between the tabs with the keyboard', async ({ adminPage: page, seed }) => {
