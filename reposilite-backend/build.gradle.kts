@@ -89,8 +89,8 @@ dependencies {
         implementation("org.apache.httpcomponents.core5:httpcore5-h2:5.4.3") {
             because("CVE-2026-54428 is reported against httpcore5-h2 5.4 and is no longer reported at 5.4.3")
         }
-        implementation("org.apache.httpcomponents.client5:httpclient5:5.6.3") {
-            because("CVE-2026-64607 is fixed in 5.6.3")
+        implementation("org.apache.httpcomponents.client5:httpclient5:5.6.4") {
+            because("CVE-2026-64607 is fixed in 5.6.3 and CVE-2026-71290 in 5.6.4")
         }
     }
 
