@@ -2021,6 +2021,9 @@
           "id" : {
             "type" : "string"
           },
+          "motion" : {
+            "type" : [ "string", "null" ]
+          },
           "plugin" : {
             "type" : "string"
           },
