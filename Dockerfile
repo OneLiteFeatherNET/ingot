@@ -45,12 +45,13 @@ FROM eclipse-temurin:21-jre-noble@sha256:000fd431958bc81a24abe1e8e5f0f0fd3ae365a
 
 # The pinned base still ships apt and libapt-pkg 2.8.3 (CVE-2026-109518, fixed in 2.8.4) and
 # libbrotli1 1.1.0 (CVE-2026-111497, fixed in 1.1.0-2ubuntu0.1), and glibc 2.39-0ubuntu8.9
-# (CVE-2026-136270, fixed in 2.39-0ubuntu8.13). Upgrade just those packages.
+# (CVE-2026-136270, fixed in 2.39-0ubuntu8.13), and login and passwd 4.13+dfsg1-4ubuntu3.2
+# (CVE-2026-150246, fixed in 4.13+dfsg1-4ubuntu3.4). Upgrade just those packages.
 # Remove this once the base digest carries the fixed versions.
 RUN <<EOF
     set -eu
     apt-get update
-    apt-get install -y --only-upgrade apt libapt-pkg6.0t64 libbrotli1 libc-bin libc6 locales
+    apt-get install -y --only-upgrade apt libapt-pkg6.0t64 libbrotli1 libc-bin libc6 locales login passwd
     apt-get clean
     rm -rf /var/lib/apt/lists/*
 EOF
