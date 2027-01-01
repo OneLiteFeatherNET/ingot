@@ -41,7 +41,7 @@ plugins {
 // downgrade from the 3.5.x the sources came from; see VERSIONING.md.
 //
 // Do not edit this by hand. The marker comment is what Release Please looks for.
-val projectVersion = "1.1.1" // x-release-please-version
+val projectVersion = "2.0.0" // x-release-please-version
 
 // Nightly images build the pending release as a snapshot and pass it as -PingotVersion=<next>-SNAPSHOT
 // (see release-please.yml). Without the property, the release version above is used: local builds,
