@@ -94,20 +94,18 @@ internal class ConsoleWebSocketLegacyProtocolIntegrationTest : ReposiliteSpecifi
 
     @Test
     fun `answers failed authentication with the error and then closes the connection`() {
-        // given: the default manager name with a wrong secret
+        // given: the default manager name with a wrong secret, on a plain socket that reports the end of the TCP stream
         val (name, _) = useDefaultManagementToken()
-        val socket = openSocket()
+        RawConsoleSocket(URI.create("$base/api/console/sock")).use { socket ->
+            // when: the wrong credentials are sent as the first frame
+            socket.send("Authorization:$name:wrong-secret")
 
-        // when: the wrong credentials are sent as the first frame
-        socket.send("Authorization:$name:wrong-secret")
-
-        // then: the error arrives and the server closes the connection
-        assertThat(socket.receiveUntil { it.contains("\"status\":401") })
-            .describedAs("error frame of failed authentication")
-            .anyMatch { it.contains("Invalid authorization credentials") }
-        assertThat(socket.awaitClosed())
-            .describedAs("connection closed after failed authentication")
-            .isTrue
+            // then: the error frame arrives first, and the server then ends the stream
+            assertThat(socket.receiveText())
+                .describedAs("error frame of failed authentication")
+                .contains("\"status\":401", "Invalid authorization credentials")
+            socket.awaitEndOfStream()
+        }
     }
 
     @Test
