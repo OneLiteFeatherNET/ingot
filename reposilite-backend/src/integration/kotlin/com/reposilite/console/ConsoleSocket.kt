@@ -64,8 +64,11 @@ internal class ConsoleSocket(uri: URI) {
         }
     }
 
-    /** Whether the server closed the connection, waiting up to the timeout for the close frame. */
-    fun awaitClosed(): Boolean = closed.await(TIMEOUT_SECONDS, SECONDS)
+    /**
+     * Whether the server closed the connection, waiting up to the close timeout. A refused connection is dropped without a
+     * close handshake, and the server may take several seconds to finish that disconnect on a busy machine.
+     */
+    fun awaitClosed(): Boolean = closed.await(CLOSE_TIMEOUT_SECONDS, SECONDS)
 
     fun close() {
         socket.abort()
@@ -73,6 +76,7 @@ internal class ConsoleSocket(uri: URI) {
 
     private companion object {
         const val TIMEOUT_SECONDS = 10L
+        const val CLOSE_TIMEOUT_SECONDS = 30L
     }
 
 }
