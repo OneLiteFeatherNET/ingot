@@ -6476,6 +6476,7 @@ export interface components {
             description?: string | null;
             group: string;
             id: string;
+            motion?: string | null;
             plugin: string;
             title: string;
         };
