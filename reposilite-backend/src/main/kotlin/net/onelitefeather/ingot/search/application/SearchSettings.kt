@@ -21,6 +21,8 @@ import com.reposilite.configuration.shared.api.SharedSettings
 import com.reposilite.configuration.shared.api.ValidatedSettings
 import io.javalin.openapi.JsonSchema
 
+private val TIME_OF_DAY = Regex("([01]\\d|2[0-3]):[0-5]\\d")
+
 /**
  * Behaviour of artifact search that can change at runtime (artifact search spec, 3.9 and 7.3). Whether the feature exists
  * at all is a local setting, `searchEnabled`.
@@ -46,10 +48,6 @@ data class SearchSettings(
         addAll(rebuildSchedule.violations())
     }
 
-    private companion object {
-        val TIME_OF_DAY = Regex("([01]\\d|2[0-3]):[0-5]\\d")
-    }
-
 }
 
 @Doc(title = "Rebuild Schedule", description = "A scheduled full rebuild of the index.")
@@ -63,7 +61,7 @@ data class RebuildSchedule(
 ) {
 
     fun violations(): List<String> = buildList {
-        if (!Regex("([01]\\d|2[0-3]):[0-5]\\d").matches(at)) add("rebuildSchedule.at must be a time of day such as 03:30")
+        if (!TIME_OF_DAY.matches(at)) add("rebuildSchedule.at must be a time of day such as 03:30")
         if (everyDays < 1) add("rebuildSchedule.everyDays must be at least 1")
     }
 
