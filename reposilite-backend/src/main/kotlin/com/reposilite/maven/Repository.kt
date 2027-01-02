@@ -23,7 +23,6 @@ import com.reposilite.shared.ErrorResponse
 import com.reposilite.storage.StorageProvider
 import com.reposilite.storage.api.FileDetails
 import com.reposilite.storage.api.Location
-import java.io.File
 import java.io.InputStream
 import java.nio.file.attribute.FileTime
 import net.onelitefeather.ingot.format.ExperimentalIngotFormatApi
@@ -107,25 +106,14 @@ class Repository internal constructor(
     fun writeFileChecksums(location: Location, bytes: ByteArray): Result<Unit, ErrorResponse> =
         writeFileChecksums(location, bytes.inputStream())
 
-    fun writeFileChecksums(location: Location, bytes: InputStream): Result<Unit, ErrorResponse> {
-        val temporaryFile = File.createTempFile("reposilite-", "-file-checksum")
+    /** Writes the checksum files of [location]. [bytes] is read once and closed before the first of them is written. */
+    fun writeFileChecksums(location: Location, bytes: InputStream): Result<Unit, ErrorResponse> =
+        bytes.use { Checksum.generateAll(it) }
+            .entries
+            .fold(ok<Unit, ErrorResponse>(Unit)) { result, (checksum, value) -> result.flatMap { writeFileChecksum(location, checksum, value) } }
 
-        bytes.use { input ->
-            temporaryFile.outputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
-
-        return Checksum.entries
-            .fold(Result.ok<Unit, ErrorResponse>(Unit)) { result, checksum -> result.flatMap { writeFileChecksum(location, temporaryFile, checksum) } }
-            .peek { temporaryFile.delete() }
-    }
-
-    private fun writeFileChecksum(location: Location, file: File, checksum: Checksum): Result<Unit, ErrorResponse> =
-        file.inputStream().use {
-            val checksumFile = location.resolveSibling(location.getSimpleName() + "." + checksum.extension)
-            storageProvider.putFile(checksumFile, checksum.generate(it).byteInputStream())
-        }
+    private fun writeFileChecksum(location: Location, checksum: Checksum, value: String): Result<Unit, ErrorResponse> =
+        storageProvider.putFile(location.resolveSibling("${location.getSimpleName()}.${checksum.extension}"), value.byteInputStream())
 
     @Deprecated(message = "Use Repository#storageProvider")
     fun putFile(location: Location, inputStream: InputStream): Result<Unit, ErrorResponse> =
