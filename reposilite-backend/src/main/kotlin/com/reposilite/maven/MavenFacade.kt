@@ -272,14 +272,7 @@ class MavenFacade internal constructor(
 
     fun getAvailableFiles(request: LookupRequest, directoryInfo: DirectoryInfo): List<FileDetails> =
         getRepository(request.repository)!!.let { repository ->
-            repositorySecurityProvider.filterByArtifactNodes(request.accessToken, repository, request.gav, directoryInfo.files)
-                ?: directoryInfo.files.filter {
-                    repositorySecurityProvider.canBrowseResource(
-                        accessToken = request.accessToken,
-                        repository = repository,
-                        gav = request.gav.resolve(it.name)
-                    ).isOk
-                }
+            repositorySecurityProvider.filterBrowsable(request.accessToken, repository, request.gav, directoryInfo.files)
         }
 
     fun createLatestBadge(lookupRequest: LatestBadgeRequest): Result<String, ErrorResponse> =

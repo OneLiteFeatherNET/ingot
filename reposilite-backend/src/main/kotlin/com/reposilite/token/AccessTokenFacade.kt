@@ -531,7 +531,11 @@ class AccessTokenFacade internal constructor(
 
     /** Whether the owner of the token may perform [action] on [toPath], a full path such as `/repository/gav`. */
     fun hasAccessTo(identifier: AccessTokenIdentifier, toPath: String, action: Action): Boolean =
-        authorization.decide(AuthorizationRequest.Access(subjectOf(identifier), AccessRequest(toPath, action))).allowed
+        hasAccessTo(subjectOf(identifier), toPath, action)
+
+    /** The same decision for a [subject] that is already loaded, so that a check of many paths reads the rights once. */
+    internal fun hasAccessTo(subject: AccessSubject, toPath: String, action: Action): Boolean =
+        authorization.decide(AuthorizationRequest.Access(subject, AccessRequest(toPath, action))).allowed
 
     /**
      * Whether the owner of the token may administer [area], the node `ingot.admin.<area>`, token narrowing included. Null is
