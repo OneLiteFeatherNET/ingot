@@ -119,6 +119,8 @@ internal object MeilisearchFilters {
     /** The most parts of a coordinate word, `groupId:artifactId:version`. */
     const val MAX_COORDINATE_PARTS: Int = 3
 
+    private val WHITESPACE = Regex("\\s+")
+
     /**
      * The lower-cased words of a query text. A text longer than [MAX_QUERY_LENGTH] characters, or with more than [MAX_QUERY_WORDS]
      * words, is refused with the message of the database backend.
@@ -126,7 +128,7 @@ internal object MeilisearchFilters {
     fun wordsOf(text: String?): List<String> {
         val trimmed = text?.trim().orEmpty()
         if (trimmed.length > MAX_QUERY_LENGTH) throw InvalidSearchQueryException("q", "q is limited to $MAX_QUERY_LENGTH characters")
-        val words = trimmed.lowercase(Locale.ROOT).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val words = trimmed.lowercase(Locale.ROOT).split(WHITESPACE).filter { it.isNotEmpty() }
         if (words.size > MAX_QUERY_WORDS) throw InvalidSearchQueryException("q", "q is limited to $MAX_QUERY_WORDS tokens")
         return words
     }
