@@ -86,10 +86,23 @@ internal class RepositorySecurityProvider(private val accessTokenFacade: AccessT
     fun filterByArtifactNodes(accessToken: AccessTokenIdentifier?, repository: Repository, directory: Location, files: List<FileDetails>): List<FileDetails>? =
         when (repository.visibility) {
             PUBLIC -> null
-            HIDDEN, PRIVATE -> artifactListingFilter(accessToken, repository)?.let { filter ->
-                files.filter { filter.shows(directory.toString(), it.name, it.type == FileType.DIRECTORY) }
-            }
+            HIDDEN, PRIVATE -> artifactListingFilter(accessToken, repository)?.shownIn(directory, files)
         }
+
+    /**
+     * The entries of the directory [directory] the token may open, decided as [canBrowseResource] decides each of them. The
+     * rights of the token are loaded once for the whole listing, because every load reads the identity tables.
+     */
+    fun filterBrowsable(accessToken: AccessTokenIdentifier?, repository: Repository, directory: Location, files: List<FileDetails>): List<FileDetails> {
+        if (repository.visibility == PUBLIC) return files
+        val subject = accessToken?.let { accessTokenFacade.subjectOf(it) } ?: return emptyList()
+
+        return ArtifactListingFilter.of(subject, repository.name)?.shownIn(directory, files)
+            ?: files.filter { accessTokenFacade.hasAccessTo(subject, "/${repository.name}/${directory.resolve(it.name)}", Action.READ) }
+    }
+
+    private fun ArtifactListingFilter.shownIn(directory: Location, files: List<FileDetails>): List<FileDetails> =
+        files.filter { shows(directory.toString(), it.name, it.type == FileType.DIRECTORY) }
 
     fun canModifyResource(accessToken: AccessTokenIdentifier?, repository: Repository, gav: Location): Boolean =
         hasPermissionTo(accessToken, repository, gav, Action.WRITE).isOk
